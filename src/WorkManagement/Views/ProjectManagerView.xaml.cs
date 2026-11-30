@@ -20,6 +20,7 @@ namespace WorkManagement.Views;
 public partial class ProjectManagerView : UserControl
 {
     private readonly ProjectManagerService _projectService;
+    private readonly ConfigService _configService;
     private readonly ProjectExcelService _excelService;
     private readonly VmManagerService _vmService;
     private readonly RemoteDesktopService _rdpService;
@@ -43,6 +44,7 @@ public partial class ProjectManagerView : UserControl
     {
         InitializeComponent();
         _projectService = new ProjectManagerService();
+        _configService = new ConfigService();
         _excelService = new ProjectExcelService();
         _vmService = new VmManagerService();
         _rdpService = new RemoteDesktopService();
@@ -425,7 +427,7 @@ public partial class ProjectManagerView : UserControl
     private void OpenDeleteDialog(List<ProjectEntry> projects)
     {
         var parent = Window.GetWindow(this);
-        var dialog = new ProjectDeleteExecutionDialog(projects, _projectService) { Owner = parent };
+        var dialog = new ProjectDeleteExecutionDialog(projects, _projectService, _configService) { Owner = parent };
 
         dialog.ShowDialog();
 

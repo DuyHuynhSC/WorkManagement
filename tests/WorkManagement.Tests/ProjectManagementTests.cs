@@ -653,6 +653,63 @@ public class ProjectManagementTests
     }
 
     [Fact]
+    public void ProjectDeleteExecutionDialog_LoadsProjectBackupPathFromConfigService()
+    {
+        Exception? threadEx = null;
+        var thread = new Thread(() =>
+        {
+            try
+            {
+                WpfTestHelper.EnsureApplication();
+
+                var projects = new List<ProjectEntry>
+                {
+                    new()
+                    {
+                        Id = "p-test-1",
+                        No = "102",
+                        ProjectName = "TOKAI BUSSAN"
+                    }
+                };
+
+                string tempDb = Path.Combine(Path.GetTempPath(), $"wm_dialog_cfg_test_{Guid.NewGuid():N}.db");
+                try
+                {
+                    var configService = new ConfigService(tempDb);
+                    var ftpSettings = new FtpSettings
+                    {
+                        ProjectBackupPath = @"D:\SC\_AllProject\BackupSource"
+                    };
+                    configService.Save(ftpSettings);
+
+                    var projService = new ProjectManagerService(tempDb);
+                    var dialog = new ProjectDeleteExecutionDialog(projects, projService, configService);
+
+                    Assert.NotNull(dialog);
+                    Assert.Equal(@"D:\SC\_AllProject\BackupSource", dialog.BackupDirectoryText);
+                }
+                finally
+                {
+                    if (File.Exists(tempDb))
+                    {
+                        try { File.Delete(tempDb); } catch { }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                threadEx = ex;
+            }
+        });
+
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+        thread.Join(10000);
+
+        Assert.Null(threadEx);
+    }
+
+    [Fact]
     public void UserToDeleteItem_BackupSelection_WorksAsExpected()
     {
         var item = new UserToDeleteItem

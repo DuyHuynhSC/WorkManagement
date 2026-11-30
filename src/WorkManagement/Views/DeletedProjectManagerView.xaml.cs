@@ -14,6 +14,7 @@ namespace WorkManagement.Views;
 public partial class DeletedProjectManagerView : UserControl
 {
     private readonly ProjectManagerService _projectService;
+    private readonly ConfigService _configService;
     private List<ProjectEntry> _allEntries = new();
     private readonly ObservableCollection<ProjectEntry> _displayEntries = new();
     private ICollectionView? _collectionView;
@@ -25,6 +26,7 @@ public partial class DeletedProjectManagerView : UserControl
     {
         InitializeComponent();
         _projectService = new ProjectManagerService();
+        _configService = new ConfigService();
         InitView();
     }
 
@@ -276,7 +278,7 @@ public partial class DeletedProjectManagerView : UserControl
     private void OpenCleanupDialog(List<ProjectEntry> projects)
     {
         var parent = Window.GetWindow(this);
-        var dialog = new ProjectDeleteExecutionDialog(projects, _projectService) { Owner = parent };
+        var dialog = new ProjectDeleteExecutionDialog(projects, _projectService, _configService) { Owner = parent };
         dialog.ShowDialog();
 
         _collectionView?.Refresh();

@@ -16,6 +16,7 @@ public partial class ProjectDeleteExecutionDialog : Window
 {
     private readonly List<ProjectEntry> _projectsToDelete;
     private readonly ProjectManagerService _projectService;
+    private readonly ConfigService _configService;
     private readonly ProjectCleanupService _cleanupService;
     private readonly ProjectCleanupSettings _settings;
     private CancellationTokenSource? _cts;
@@ -24,11 +25,13 @@ public partial class ProjectDeleteExecutionDialog : Window
     private Dictionary<string, List<string>>? _selectedUsersByProjectId;
     private Dictionary<string, List<string>>? _selectedBackupUsersByProjectId;
     public bool HasDeletedProjects { get; private set; }
+    public string BackupDirectoryText => TxtBackupDir?.Text ?? string.Empty;
 
-    public ProjectDeleteExecutionDialog(List<ProjectEntry> projects, ProjectManagerService projectService)
+    public ProjectDeleteExecutionDialog(List<ProjectEntry> projects, ProjectManagerService projectService, ConfigService? configService = null)
     {
         _projectsToDelete = projects ?? new List<ProjectEntry>();
         _projectService = projectService;
+        _configService = configService ?? new ConfigService();
         _cleanupService = new ProjectCleanupService();
         _settings = _projectService.LoadSettings();
 
@@ -64,7 +67,15 @@ public partial class ProjectDeleteExecutionDialog : Window
     {
         TxtSelectedProjectsSummary.Text = $"Dự án chọn xóa: {string.Join(", ", _projectsToDelete.Select(x => x.ProjectName))} ({_projectsToDelete.Count} dự án)";
 
-        TxtBackupDir.Text = _settings.BackupRootDirectory;
+        var folderSettings = _configService.GetBackupFolderSettings();
+        string configuredBackupDir = !string.IsNullOrWhiteSpace(folderSettings.ProjectBackupPath)
+            ? folderSettings.ProjectBackupPath
+            : (!string.IsNullOrWhiteSpace(_settings.BackupRootDirectory)
+                ? _settings.BackupRootDirectory
+                : BackupFolderSettings.DefaultProjectBackupPath);
+
+        TxtBackupDir.Text = configuredBackupDir;
+        _settings.BackupRootDirectory = configuredBackupDir;
         ChkBackupFolder.IsChecked = _settings.EnableBackupFolder;
         ChkBackupDatabase.IsChecked = _settings.EnableBackupDatabase;
         ChkDeleteFolder.IsChecked = _settings.EnableDeleteFolder;
@@ -186,7 +197,8 @@ public partial class ProjectDeleteExecutionDialog : Window
         if (_isExecuting) return;
 
         // Lưu cài đặt cho lần sau
-        _settings.BackupRootDirectory = TxtBackupDir.Text.Trim();
+        string backupDir = TxtBackupDir.Text.Trim();
+        _settings.BackupRootDirectory = backupDir;
         _settings.EnableBackupFolder = ChkBackupFolder.IsChecked == true;
         _settings.EnableBackupDatabase = ChkBackupDatabase.IsChecked == true;
         _settings.EnableDeleteFolder = ChkDeleteFolder.IsChecked == true;
@@ -194,6 +206,17 @@ public partial class ProjectDeleteExecutionDialog : Window
         _settings.EnableDeleteTablespace = ChkDeleteTablespace.IsChecked == true;
         _settings.DefaultDbaUser = TxtDbaUser.Text.Trim();
         _projectService.SaveSettings(_settings);
+
+        try
+        {
+            var folderSettings = _configService.GetBackupFolderSettings();
+            if (!string.IsNullOrWhiteSpace(backupDir) && !string.Equals(folderSettings.ProjectBackupPath, backupDir, StringComparison.OrdinalIgnoreCase))
+            {
+                folderSettings.ProjectBackupPath = backupDir;
+                _configService.SaveBackupFolderSettings(folderSettings);
+            }
+        }
+        catch { }
 
         string dbaUser = TxtDbaUser.Text.Trim();
         string dbaPass = _isPasswordRevealed ? TxtDbaPasswordRevealed.Text : PbDbaPassword.Password;

@@ -510,7 +510,7 @@ public partial class DashboardView : UserControl
 
             if (confirm != MessageBoxResult.Yes) return;
 
-            var dialog = new ProjectDeleteExecutionDialog(new List<ProjectEntry> { project }, _projectService) { Owner = parent };
+            var dialog = new ProjectDeleteExecutionDialog(new List<ProjectEntry> { project }, _projectService, _configService) { Owner = parent };
             dialog.ShowDialog();
             LoadDashboard();
         }

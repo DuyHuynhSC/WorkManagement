@@ -11,13 +11,20 @@ namespace WorkManagement.Services;
 
 public class ConfigService
 {
+    private readonly string? _customFilePath;
+
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         WriteIndented = true
     };
 
-    public string DefaultConfigPath => SqliteDatabaseHelper.DefaultDatabasePath;
+    public string DefaultConfigPath => _customFilePath ?? SqliteDatabaseHelper.DefaultDatabasePath;
     public string LegacyJsonConfigPath => Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "config.json");
+
+    public ConfigService(string? customFilePath = null)
+    {
+        _customFilePath = customFilePath;
+    }
 
     private (string DbPath, string? LegacyJsonPath) ResolveTargetPaths(string? filePath)
     {
@@ -618,7 +625,7 @@ public class ConfigService
     public BackupFolderSettings GetBackupFolderSettings(FtpSettings? settings = null)
     {
         settings ??= Load();
-        var projService = new ProjectManagerService();
+        var projService = _customFilePath != null ? new ProjectManagerService(_customFilePath) : new ProjectManagerService();
         var projSettings = projService.LoadSettings();
 
         string projPath = !string.IsNullOrWhiteSpace(settings.ProjectBackupPath)
@@ -661,7 +668,7 @@ public class ConfigService
 
         try
         {
-            var projService = new ProjectManagerService();
+            var projService = _customFilePath != null ? new ProjectManagerService(_customFilePath) : new ProjectManagerService();
             var projSettings = projService.LoadSettings();
             projSettings.BackupRootDirectory = settings.ProjectBackupPath;
             projService.SaveSettings(projSettings);
