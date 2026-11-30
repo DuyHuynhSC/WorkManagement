@@ -141,4 +141,20 @@ public class MultiProfileScanTests
         Assert.Single(settings.SelectedScanProfileNames);
         Assert.Equal("Site_1", settings.SelectedScanProfileNames[0]);
     }
+
+    [Theory]
+    [InlineData(0, 0.0)]
+    [InlineData(1048576, 1.0)]
+    [InlineData(5242880, 5.0)]
+    [InlineData(1572864, 1.5)]
+    [InlineData(524288, 0.5)]
+    public void FtpFileCandidate_SizeMb_CalculatesCorrectlyInMegabytes(long bytes, double expectedMb)
+    {
+        var candidate = new FtpFileCandidate
+        {
+            Size = bytes
+        };
+
+        Assert.Equal(expectedMb, candidate.SizeMb, 4);
+    }
 }
