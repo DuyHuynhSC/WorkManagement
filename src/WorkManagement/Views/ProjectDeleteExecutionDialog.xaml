@@ -152,6 +152,7 @@
                     <TextBox x:Name="TxtLogOutput" IsReadOnly="True" BorderThickness="0"
                              Background="Transparent" Foreground="{DynamicResource AppTerminalForegroundBrush}"
                              FontFamily="Consolas" FontSize="11.5"
+                             VerticalAlignment="Top" VerticalContentAlignment="Top" AcceptsReturn="True"
                              TextWrapping="Wrap" Text="Sẵn sàng thực thi. Nhấn 'XÁC NHẬN &amp; XÓA DỰ ÁN' để bắt đầu...&#x0a;"/>
                 </ScrollViewer>
             </Grid>
