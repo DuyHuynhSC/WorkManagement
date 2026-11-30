@@ -1059,10 +1059,20 @@ public partial class ProjectManagerView : UserControl
             }
 
             // Mở màn hình chọn người phụ trách cần import
-            var personDialog = new SelectPersonInChargeImportDialog(imported) { Owner = parent };
+            var personDialog = new SelectImportGroupDialog(
+                title: "Chọn Người Phụ Trách Cần Import",
+                headerTitle: "Lọc Người Phụ Trách Cần Import",
+                headerSubtitle: "Chọn các người phụ trách mà bạn muốn nạp dữ liệu dự án",
+                searchHint: "Tìm nhanh tên người phụ trách...",
+                roleLabel: "Người phụ trách",
+                unitLabel: "dự án",
+                emptyAssignSubtitle: "Các dự án chưa có thông tin người phụ trách",
+                footerHelp: "Chỉ những dự án thuộc người phụ trách được chọn mới được import.",
+                rawKeys: imported.Select(p => p.PersonInCharge),
+                headerIcon: MaterialDesignThemes.Wpf.PackIconKind.AccountTieOutline) { Owner = parent };
             if (personDialog.ShowDialog() != true) return;
 
-            var selectedPersons = personDialog.SelectedRawPersons;
+            var selectedPersons = personDialog.SelectedKeys;
             var filteredImported = imported
                 .Where(p => selectedPersons.Contains((p.PersonInCharge ?? string.Empty).Trim()))
                 .ToList();

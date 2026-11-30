@@ -179,9 +179,6 @@ public class ThemeServiceTests
                     };
                     var importDialog = new WorkManagement.Views.ExcelImportPreviewDialog("test.xlsx", sampleEntries);
                     Assert.NotNull(importDialog);
-
-                    var schedDialog = new WorkManagement.Views.TaskSchedulerConfigDialog();
-                    Assert.NotNull(schedDialog);
                 }
             }
             catch (Exception ex)

@@ -92,14 +92,25 @@ public partial class ExcelImportPreviewDialog : Window
             return;
         }
 
-        var dialog = new SelectTesterImportDialog(_rawCurrentSheetEntries, _selectedTesters)
+        var dialog = new SelectImportGroupDialog(
+            title: "Chọn Người Kiểm Tra Cần Import",
+            headerTitle: "Lọc Người Kiểm Tra Cần Import",
+            headerSubtitle: "Chọn các người kiểm tra mà bạn muốn nạp dữ liệu máy ảo",
+            searchHint: "Tìm nhanh tên người kiểm tra...",
+            roleLabel: "Người kiểm tra",
+            unitLabel: "máy",
+            emptyAssignSubtitle: "Các máy không có thông tin người kiểm tra",
+            footerHelp: "Chỉ những máy thuộc người kiểm tra được chọn mới được import.",
+            rawKeys: _rawCurrentSheetEntries.Select(entry => entry.Tester),
+            previouslySelected: _selectedTesters,
+            headerIcon: MaterialDesignThemes.Wpf.PackIconKind.AccountFilterOutline)
         {
             Owner = this
         };
 
         if (dialog.ShowDialog() == true)
         {
-            _selectedTesters = dialog.SelectedRawTesters;
+            _selectedTesters = dialog.SelectedKeys;
             ApplyTesterFilter();
         }
     }

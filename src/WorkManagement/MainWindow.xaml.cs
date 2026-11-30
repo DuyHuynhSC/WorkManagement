@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.IO;
@@ -555,12 +555,16 @@ public partial class MainWindow : Window
 
         if (_currentSettings.RecipientEmails.Count == 0)
         {
-            var setupDialog = new EmailSettingsWindow(_currentSettings, _emailService, _candidates)
-            {
-                Owner = this
-            };
-
-            if (setupDialog.ShowDialog() != true || _currentSettings.RecipientEmails.Count == 0)
+            var emailView = new WorkManagement.Views.EmailSettingsView();
+            emailView.Initialize(_currentSettings, _emailService, () => _candidates);
+            emailView.SettingsSaved += (_, _) =>
+            {
+                if (Window.GetWindow(emailView) is { IsLoaded: true } w) { w.DialogResult = true; w.Close(); }
+            };
+
+            if (WorkManagement.Helpers.DialogHostHelper.ShowContentDialog(
+                    this, "Cấu hình Gửi Email Báo Cáo Xem Trước", emailView, 670, 570, 580, 520) != true ||
+                _currentSettings.RecipientEmails.Count == 0)
             {
                 return;
             }

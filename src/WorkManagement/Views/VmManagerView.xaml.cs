@@ -984,10 +984,20 @@ public partial class VmManagerView : UserControl
             }
 
             var defaultSheet = sheets.FirstOrDefault(s => s.IsRecommended) ?? sheets[0];
-            var testerDialog = new SelectTesterImportDialog(defaultSheet.Entries) { Owner = parentWindow };
+            var testerDialog = new SelectImportGroupDialog(
+                title: "Chọn Người Kiểm Tra Cần Import",
+                headerTitle: "Lọc Người Kiểm Tra Cần Import",
+                headerSubtitle: "Chọn các người kiểm tra mà bạn muốn nạp dữ liệu máy ảo",
+                searchHint: "Tìm nhanh tên người kiểm tra...",
+                roleLabel: "Người kiểm tra",
+                unitLabel: "máy",
+                emptyAssignSubtitle: "Các máy không có thông tin người kiểm tra",
+                footerHelp: "Chỉ những máy thuộc người kiểm tra được chọn mới được import.",
+                rawKeys: defaultSheet.Entries.Select(entry => entry.Tester),
+                headerIcon: MaterialDesignThemes.Wpf.PackIconKind.AccountFilterOutline) { Owner = parentWindow };
             if (testerDialog.ShowDialog() != true) return;
 
-            var selectedTesters = testerDialog.SelectedRawTesters;
+            var selectedTesters = testerDialog.SelectedKeys;
             var previewDialog = new ExcelImportPreviewDialog(ofd.FileName, sheets, selectedTesters) { Owner = parentWindow };
             if (previewDialog.ShowDialog() == true && previewDialog.ImportedList.Count > 0)
             {

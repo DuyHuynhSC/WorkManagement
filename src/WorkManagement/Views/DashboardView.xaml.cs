@@ -432,9 +432,20 @@ public partial class DashboardView : UserControl
         }
         else
         {
-            var dialog = new BackupFolderSettingsWindow(_configService);
-            dialog.Owner = Window.GetWindow(this);
-            if (dialog.ShowDialog() == true)
+            var view = new BackupFolderSettingsView();
+            view.Initialize(_configService);
+            view.SettingsSaved += (_, _) =>
+            {
+                if (Window.GetWindow(view) is { IsLoaded: true } w)
+                {
+                    w.DialogResult = true;
+                    w.Close();
+                }
+            };
+            if (WorkManagement.Helpers.DialogHostHelper.ShowContentDialog(
+                Window.GetWindow(this),
+                "Cấu hình Thư mục Sao lưu & Nhật ký",
+                view, 860, 680, 720, 550) == true)
             {
                 LoadDashboard();
             }

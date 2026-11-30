@@ -165,12 +165,13 @@ public class ConfigServiceTests
                     SmtpPort = 587,
                     RecipientEmails = new List<string> { "mem1@corp.com", "mem2@corp.com" }
                 };
-                var emailDialog = new WorkManagement.Views.EmailSettingsWindow(
+                var emailView = new WorkManagement.Views.EmailSettingsView();
+                emailView.Initialize(
                     emailSettings,
                     new EmailNotificationService(new AppLogger()),
-                    Array.Empty<FtpFileCandidate>());
+                    () => Array.Empty<FtpFileCandidate>());
                 var updatedEmail = new FtpSettings();
-                emailDialog.ApplyToSettings(updatedEmail);
+                emailView.ApplyToSettings(updatedEmail);
                 Assert.Equal("smtp.office365.com", updatedEmail.SmtpHost);
                 Assert.Equal(587, updatedEmail.SmtpPort);
                 Assert.Equal(new[] { "mem1@corp.com", "mem2@corp.com" }, updatedEmail.RecipientEmails);
@@ -182,12 +183,13 @@ public class ConfigServiceTests
                     Username = "test-user",
                     RetentionDays = 5
                 };
-                var connDialog = new WorkManagement.Views.ConnectionSettingsWindow(
+                var connView = new WorkManagement.Views.ConnectionSettingsView();
+                connView.Initialize(
                     connSettings,
                     new ConfigService(),
                     new FtpCleanupService(new AppLogger()),
                     new AppLogger());
-                var readConn = connDialog.ReadSettingsFromUi();
+                var readConn = connView.ReadSettingsFromUi();
                 Assert.Equal("ftp.custom-test.net", readConn.Host);
                 Assert.Equal(2121, readConn.Port);
                 Assert.Equal("test-user", readConn.Username);

@@ -836,56 +836,7 @@ SELECT DISTINCT USERNAME FROM (
             Log($"[CLEANUP-DATAFILES] Thử xóa cục bộ file '{normalizedPath}' không thành công: {exLocal.Message}. Đang thử xóa qua Oracle Server...");
         }
 
-        // 2. Thử xóa qua server Oracle bằng PL/SQL (UTL_FILE.FREMOVE thông qua Directory tạm thời)
-        try
-        {
-            string? dirPath = Path.GetDirectoryName(normalizedPath);
-            string fileName = Path.GetFileName(normalizedPath);
-
-            if (!string.IsNullOrEmpty(dirPath) && !string.IsNullOrEmpty(fileName))
-            {
-                string dirObjName = "WM_DIR_" + Guid.NewGuid().ToString("N")[..12].ToUpperInvariant();
-                using var plsqlCmd = conn.CreateCommand();
-                plsqlCmd.CommandTimeout = 60;
-                plsqlCmd.CommandText = $@"
-DECLARE
-    v_dir VARCHAR2(30) := '{dirObjName}';
-    v_dir_path VARCHAR2(1000) := :dirPath;
-    v_file_name VARCHAR2(500) := :fileName;
-BEGIN
-    EXECUTE IMMEDIATE 'CREATE OR REPLACE DIRECTORY ' || v_dir || ' AS ''' || REPLACE(v_dir_path, '''', '''''') || '''';
-    BEGIN
-        UTL_FILE.FREMOVE(v_dir, v_file_name);
-    EXCEPTION
-        WHEN OTHERS THEN
-            NULL;
-    END;
-    BEGIN
-        EXECUTE IMMEDIATE 'DROP DIRECTORY ' || v_dir;
-    EXCEPTION
-        WHEN OTHERS THEN
-            NULL;
-    END;
-EXCEPTION
-    WHEN OTHERS THEN
-        BEGIN
-            EXECUTE IMMEDIATE 'DROP DIRECTORY ' || v_dir;
-        EXCEPTION
-            WHEN OTHERS THEN
-                NULL;
-        END;
-END;";
-                plsqlCmd.Parameters.Add(new OracleParameter("dirPath", dirPath));
-                plsqlCmd.Parameters.Add(new OracleParameter("fileName", fileName));
-                await plsqlCmd.ExecuteNonQueryAsync(ct);
-            }
-        }
-        catch (Exception exPlsql)
-        {
-            Log($"[CLEANUP-DATAFILES] Lưu ý khi gọi UTL_FILE.FREMOVE trên server: {exPlsql.Message}");
-        }
-
-        // 3. Dự phòng qua DBMS_BACKUP_RESTORE.DELETEFILE (cho phép xóa OS file trên server bằng đường dẫn đầy đủ)
+        // 2. Dự phòng qua DBMS_BACKUP_RESTORE.DELETEFILE (cho phép xóa OS file trên server bằng đường dẫn đầy đủ)
         try
         {
             using var rmanCmd = conn.CreateCommand();
@@ -903,28 +854,6 @@ END;";
         catch (Exception exRman)
         {
             Log($"[CLEANUP-DATAFILES] Lưu ý khi gọi DBMS_BACKUP_RESTORE.DELETEFILE: {exRman.Message}");
-        }
-
-        // 4. Kiểm tra lại lần cuối nếu là file cục bộ
-        try
-        {
-            if (File.Exists(normalizedPath))
-            {
-                File.Delete(normalizedPath);
-            }
-
-            if (File.Exists(normalizedPath))
-            {
-                Report(97, $"[CLEANUP-DATAFILES] CẢNH BÁO: File '{normalizedPath}' vẫn còn tồn tại trên ổ đĩa.", isError: false);
-            }
-            else
-            {
-                Report(97, $"[CLEANUP-DATAFILES] Đã dọn dẹp datafile: '{normalizedPath}'");
-            }
-        }
-        catch
-        {
-            // Bỏ qua nếu là đường dẫn remote server không map được
         }
     }
 

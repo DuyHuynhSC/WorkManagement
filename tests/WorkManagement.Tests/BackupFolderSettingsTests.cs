@@ -193,7 +193,7 @@ public class BackupFolderSettingsTests
     }
 
     [Fact]
-    public void BackupFolderSettingsWindow_CanInstantiate()
+    public void BackupFolderSettingsView_CanInstantiate()
     {
         Exception? threadEx = null;
         var thread = new Thread(() =>
@@ -202,8 +202,9 @@ public class BackupFolderSettingsTests
             {
                 WpfTestHelper.EnsureApplication();
 
-                var window = new BackupFolderSettingsWindow(new ConfigService(), new AppLogger());
-                var read = window.ReadFromUi();
+                var view = new BackupFolderSettingsView();
+                view.Initialize(new ConfigService(), new AppLogger());
+                var read = view.ReadFromUi();
                 Assert.NotNull(read);
             }
             catch (Exception ex)

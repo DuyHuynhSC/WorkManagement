@@ -300,10 +300,10 @@ public class FtpCleanupService
                 if (settings.EnableBackup)
                 {
                     file.Status = "Đang Backup...";
-                    string localFilePath = BackupPathBuilder.BuildLocalBackupFilePath(
+                    string localFilePath = Path.Combine(
                         settings.LocalBackupPath,
                         sessionTimestamp,
-                        file.FullPath);
+                        (file.FullPath ?? string.Empty).TrimStart('/', '\\').Replace('/', Path.DirectorySeparatorChar));
 
                     string? localDir = Path.GetDirectoryName(localFilePath);
                     if (!string.IsNullOrEmpty(localDir) && !Directory.Exists(localDir))
