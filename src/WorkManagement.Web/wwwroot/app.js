@@ -15,6 +15,37 @@ window.wmTheme = {
 };
 window.wmTheme.init();
 
+window.wmDrawer = {
+    isMobile: function () {
+        return window.innerWidth <= 960;
+    },
+    toggle: function () {
+        const shell = document.getElementById('appShell');
+        if (!shell) return;
+        if (this.isMobile()) {
+            shell.classList.toggle('drawer-open');
+        } else {
+            const collapsed = shell.classList.toggle('drawer-collapsed');
+            localStorage.setItem('wm_drawer_collapsed', collapsed ? '1' : '0');
+        }
+    },
+    close: function () {
+        const shell = document.getElementById('appShell');
+        if (!shell) return;
+        shell.classList.remove('drawer-open');
+    },
+    init: function () {
+        const shell = document.getElementById('appShell');
+        if (!shell) return;
+        if (!this.isMobile() && localStorage.getItem('wm_drawer_collapsed') === '1') {
+            shell.classList.add('drawer-collapsed');
+        }
+    }
+};
+document.addEventListener('DOMContentLoaded', function () {
+    window.wmDrawer.init();
+});
+
 window.wmCopyText = async function (text, btn) {
     try {
         await navigator.clipboard.writeText(text || '');

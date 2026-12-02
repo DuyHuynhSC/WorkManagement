@@ -5,14 +5,18 @@
 
 <AuthorizeView>
     <Authorized>
-        <div class="app-shell">
-            <aside class="sidebar">
-                <div class="sidebar-brand">
-                    <h1>WorkManagement</h1>
-                    <small>Web Hub &amp; RBAC Portal</small>
+        <div id="appShell" class="app-shell">
+            <div id="drawerBackdrop" class="drawer-backdrop" onclick="window.wmDrawer.close()"></div>
+            <aside id="appSidebar" class="sidebar">
+                <div class="sidebar-brand" style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+                    <div>
+                        <h1>WorkManagement</h1>
+                        <small>Web Hub &amp; RBAC Portal</small>
+                    </div>
+                    <button type="button" class="btn btn-sm drawer-close-btn" onclick="window.wmDrawer.close()" title="Đóng menu">✕</button>
                 </div>
 
-                <nav class="sidebar-nav">
+                <nav class="sidebar-nav" onclick="if (window.innerWidth <= 960 && event.target.closest('a')) window.wmDrawer.close();">
                     <div class="nav-section">Quản Lý</div>
                     <NavLink class="nav-link" href="" Match="NavLinkMatch.All">📊 Dashboard</NavLink>
                     <NavLink class="nav-link" href="vms">🖥️ Máy Ảo (VMs)</NavLink>
@@ -35,16 +39,19 @@
 
             <div class="main-area">
                 <header class="topbar">
-                    <div>
-                        <span class="badge @GetRoleBadgeClass(_user.Role)">
-                            @_user.Role
-                        </span>
-                        @if (!_user.CanEdit)
-                        {
-                            <span style="margin-left:8px; font-size:12px; color:var(--text-secondary);">
-                                (Chế độ chỉ đọc — @(_user.EffectiveCanViewSecrets ? "Được xem mật khẩu" : "Ẩn mật khẩu"))
+                    <div style="display:flex; align-items:center; gap:10px;">
+                        <button type="button" class="btn btn-sm drawer-toggle-btn" onclick="window.wmDrawer.toggle()" title="Ẩn / Hiện Menu (Nav Drawer)">☰</button>
+                        <div>
+                            <span class="badge @GetRoleBadgeClass(_user.Role)">
+                                @_user.Role
                             </span>
-                        }
+                            @if (!_user.CanEdit)
+                            {
+                                <span style="margin-left:8px; font-size:12px; color:var(--text-secondary);">
+                                    (Chế độ chỉ đọc — @(_user.EffectiveCanViewSecrets ? "Được xem mật khẩu" : "Ẩn mật khẩu"))
+                                </span>
+                            }
+                        </div>
                     </div>
 
                     <div class="topbar-right">

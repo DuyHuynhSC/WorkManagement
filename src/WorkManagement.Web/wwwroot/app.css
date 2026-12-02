@@ -54,6 +54,59 @@ html, body {
     flex-direction: column;
     flex-shrink: 0;
     border-right: 1px solid rgba(255,255,255,0.06);
+    transition: width 0.22s ease, transform 0.22s ease;
+    overflow: hidden;
+    white-space: nowrap;
+}
+
+.app-shell.drawer-collapsed .sidebar {
+    width: 0;
+    border-right: none;
+}
+
+.drawer-toggle-btn {
+    font-size: 16px;
+    line-height: 1;
+    padding: 5px 10px;
+}
+
+.drawer-close-btn {
+    display: none;
+    background: transparent;
+    border-color: rgba(255,255,255,0.2);
+    color: #fff;
+}
+
+.drawer-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.55);
+    z-index: 998;
+}
+
+@media (max-width: 960px) {
+    .sidebar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        width: 250px !important;
+        z-index: 999;
+        transform: translateX(-100%);
+    }
+
+    .app-shell.drawer-open .sidebar {
+        transform: translateX(0);
+    }
+
+    .app-shell.drawer-open .drawer-backdrop {
+        display: block;
+    }
+
+    .drawer-close-btn {
+        display: inline-flex;
+    }
 }
 
 .sidebar-brand {
