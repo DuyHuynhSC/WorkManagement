@@ -91,7 +91,7 @@ public partial class App : Application
                         if (allCandidates.Count > 0)
                         {
                             logger.Info($"Phát hiện {allCandidates.Count} file cần xóa. Đang gửi email báo cáo tới {settings.RecipientEmails!.Count} địa chỉ...");
-                            await emailService.SendPreviewReportAsync(settings, allCandidates);
+                            await emailService.SendPreviewReportAsync(settings, allCandidates, isMultiProfile: cliOptions.IsAllProfiles && targetProfiles.Count > 1);
                             logger.Info("Đã gửi email báo cáo Preview thành công!");
                         }
                         else

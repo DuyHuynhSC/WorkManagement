@@ -87,6 +87,8 @@ public class MultiProfileScanTests
         Assert.Contains("Site Profile", html);
         Assert.Contains("/data/file_a.txt", html);
         Assert.Contains("/data/file_b.txt", html);
+        Assert.Contains("Dung lượng (MB)", html);
+        Assert.DoesNotContain("Dung lượng (Bytes)", html);
     }
 
     [Fact]

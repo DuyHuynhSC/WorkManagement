@@ -78,9 +78,40 @@ public class EmailNotificationService
         return user;
     }
 
-    public string BuildPreviewSubject(FtpSettings settings, int candidateCount, DateTime scanTime)
+    public string BuildPreviewSubject(
+        FtpSettings settings,
+        int candidateCount,
+        DateTime scanTime,
+        IReadOnlyList<FtpFileCandidate>? candidates = null,
+        bool? isMultiProfileOverride = null)
     {
-        string profile = string.IsNullOrWhiteSpace(settings.SelectedProfileName) ? "Default" : settings.SelectedProfileName;
+        var distinctProfiles = candidates?
+            .Where(c => c.IsSelected && !string.IsNullOrWhiteSpace(c.ProfileName))
+            .Select(c => c.ProfileName.Trim())
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList() ?? new List<string>();
+
+        bool isMultiProfile = isMultiProfileOverride == true
+            || distinctProfiles.Count > 1
+            || (isMultiProfileOverride == null && (settings.SelectedScanProfileNames?.Count ?? 0) > 1);
+
+        string profile;
+        if (isMultiProfile)
+        {
+            profile = "Multi Profile";
+        }
+        else if (distinctProfiles.Count == 1)
+        {
+            profile = distinctProfiles[0];
+        }
+        else if (settings.SelectedScanProfileNames?.Count == 1 && !string.IsNullOrWhiteSpace(settings.SelectedScanProfileNames[0]))
+        {
+            profile = settings.SelectedScanProfileNames[0].Trim();
+        }
+        else
+        {
+            profile = string.IsNullOrWhiteSpace(settings.SelectedProfileName) ? "Default" : settings.SelectedProfileName;
+        }
         return $"[WorkManagement] Kết quả Xem trước ({candidateCount} file) - Profile: {profile} ({scanTime:yyyy-MM-dd HH:mm})";
     }
 
@@ -128,7 +159,7 @@ public class EmailNotificationService
         }
         sb.AppendLine($"<tr><td style='padding: 8px 12px; font-weight: bold;'>Điều kiện lọc ngày:</td><td style='padding: 8px 12px;'>SystemDate.Date &gt; UploadDate.Date + {settings.RetentionDays} ngày</td></tr>");
         sb.AppendLine($"<tr><td style='padding: 8px 12px; font-weight: bold;'>Chế độ Backup trước xóa:</td><td style='padding: 8px 12px;'>{(settings.EnableBackup ? $"Bật ({WebUtility.HtmlEncode(settings.LocalBackupPath)})" : "Tắt (Xóa trực tiếp)")}</td></tr>");
-        sb.AppendLine($"<tr><td style='padding: 8px 12px; font-weight: bold;'>Tổng số file dự kiến xóa:</td><td style='padding: 8px 12px; font-weight: bold; color: #D32F2F;'>{activeList.Count:N0} file ({totalBytes:N0} bytes ~ {totalMb:N2} MB)</td></tr>");
+        sb.AppendLine($"<tr><td style='padding: 8px 12px; font-weight: bold;'>Tổng số file dự kiến xóa:</td><td style='padding: 8px 12px; font-weight: bold; color: #D32F2F;'>{activeList.Count:N0} file ({totalMb:N2} MB)</td></tr>");
         sb.AppendLine("</table>");
 
         // Table of files
@@ -151,7 +182,7 @@ public class EmailNotificationService
             }
             sb.AppendLine("<th style='padding: 8px 10px; border: 1px solid #334155;'>Đường dẫn FTP (Remote Path)</th>");
             sb.AppendLine("<th style='padding: 8px 10px; border: 1px solid #334155; width: 150px;'>Ngày Upload</th>");
-            sb.AppendLine("<th style='padding: 8px 10px; border: 1px solid #334155; width: 130px; text-align: right;'>Dung lượng (Bytes)</th>");
+            sb.AppendLine("<th style='padding: 8px 10px; border: 1px solid #334155; width: 130px; text-align: right;'>Dung lượng (MB)</th>");
             sb.AppendLine("<th style='padding: 8px 10px; border: 1px solid #334155; width: 140px;'>Trạng thái</th>");
             sb.AppendLine("</tr>");
             sb.AppendLine("</thead>");
@@ -170,7 +201,7 @@ public class EmailNotificationService
                 }
                 sb.AppendLine($"<td style='padding: 6px 10px; border: 1px solid #E2E8F0; font-family: Consolas, monospace;'>{WebUtility.HtmlEncode(item.FullPath)}</td>");
                 sb.AppendLine($"<td style='padding: 6px 10px; border: 1px solid #E2E8F0;'>{item.ModifiedDate:yyyy-MM-dd HH:mm:ss}</td>");
-                sb.AppendLine($"<td style='padding: 6px 10px; border: 1px solid #E2E8F0; text-align: right;'>{item.Size:N0}</td>");
+                sb.AppendLine($"<td style='padding: 6px 10px; border: 1px solid #E2E8F0; text-align: right;'>{item.SizeMb:N2}</td>");
                 sb.AppendLine($"<td style='padding: 6px 10px; border: 1px solid #E2E8F0;'>{WebUtility.HtmlEncode(item.Status)}</td>");
                 sb.AppendLine("</tr>");
             }
@@ -184,7 +215,11 @@ public class EmailNotificationService
         return sb.ToString();
     }
 
-    public async Task SendPreviewReportAsync(FtpSettings settings, IReadOnlyList<FtpFileCandidate> candidates, CancellationToken ct = default)
+    public async Task SendPreviewReportAsync(
+        FtpSettings settings,
+        IReadOnlyList<FtpFileCandidate> candidates,
+        CancellationToken ct = default,
+        bool? isMultiProfile = null)
     {
         if (string.IsNullOrWhiteSpace(settings.SmtpHost))
         {
@@ -216,7 +251,7 @@ public class EmailNotificationService
 
         DateTime now = DateTime.Now;
         int selectedCount = candidates?.Count(c => c.IsSelected) ?? 0;
-        string subject = BuildPreviewSubject(settings, selectedCount, now);
+        string subject = BuildPreviewSubject(settings, selectedCount, now, candidates, isMultiProfile);
         string htmlBody = BuildPreviewHtmlBody(settings, candidates ?? Array.Empty<FtpFileCandidate>(), now);
 
         int smtpPort = settings.SmtpPort > 0 ? settings.SmtpPort : 25;

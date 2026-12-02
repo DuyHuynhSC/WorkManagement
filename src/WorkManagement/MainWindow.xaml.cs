@@ -519,7 +519,7 @@ public partial class MainWindow : Window
 
             if (_currentSettings.AutoSendEmailOnPreview && _currentSettings.RecipientEmails.Count > 0)
             {
-                await _emailService.SendPreviewReportAsync(_currentSettings, _candidates);
+                await _emailService.SendPreviewReportAsync(_currentSettings, _candidates, isMultiProfile: GetTargetScanProfiles().Count > 1);
             }
         }
         catch (Exception ex)
@@ -608,7 +608,7 @@ public partial class MainWindow : Window
                 }
             }
 
-            await _emailService.SendPreviewReportAsync(_currentSettings, _candidates);
+            await _emailService.SendPreviewReportAsync(_currentSettings, _candidates, isMultiProfile: GetTargetScanProfiles().Count > 1);
             MessageBox.Show(
                 $"Đã gửi kết quả Xem Trước ({_candidates.Count(c => c.IsSelected)} file) thành công tới {_currentSettings.RecipientEmails.Count} địa chỉ email:\n- {string.Join("\n- ", _currentSettings.RecipientEmails)}",
                 "Gửi Email Thành Công",
