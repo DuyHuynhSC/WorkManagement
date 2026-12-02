@@ -70,10 +70,20 @@ html, body {
     padding: 5px 10px;
 }
 
-.drawer-close-btn {
-    display: none;
-    background: transparent;
-    border-color: rgba(255,255,255,0.2);
+.sidebar .drawer-close-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255,255,255,0.08);
+    border-color: rgba(255,255,255,0.16);
+    color: var(--text-sidebar);
+    padding: 4px 9px;
+    font-size: 14px;
+    line-height: 1;
+}
+
+.sidebar .drawer-close-btn:hover {
+    background: rgba(255,255,255,0.16);
     color: #fff;
 }
 
@@ -102,10 +112,6 @@ html, body {
 
     .app-shell.drawer-open .drawer-backdrop {
         display: block;
-    }
-
-    .drawer-close-btn {
-        display: inline-flex;
     }
 }
 
