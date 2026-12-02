@@ -7,20 +7,20 @@
         <h2>Nhật Ký Hoạt Động (Audit Logs)</h2>
         <p>Theo dõi lịch sử đăng nhập, thêm/sửa/xóa và thay đổi cấu hình hệ thống</p>
     </div>
-    <button class="btn" @onclick="LoadLogsAsync">🔄 Làm mới</button>
+    <a class="btn" href="/audit-logs">🔄 Làm mới</a>
 </div>
 
 <div class="card">
     <div class="toolbar">
-        <input class="input" style="min-width:260px;" placeholder="Lọc theo user, hành động, chi tiết..."
-               @bind="_searchText" @bind:event="oninput" />
+        <input id="auditSearch" class="input" style="min-width:260px;" placeholder="Lọc theo user, hành động, chi tiết..."
+               oninput="window.wmFilterSimpleTable('auditTable', 'auditSearch', 'auditCount')" />
         <span style="margin-left:auto; color:var(--text-secondary); font-size:12.5px;">
-            Hiển thị <strong>@Filtered.Count</strong> bản ghi gần nhất
+            Hiển thị <strong id="auditCount">@_logs.Count</strong> bản ghi gần nhất
         </span>
     </div>
 
     <div class="table-wrap">
-        <table class="data-table">
+        <table id="auditTable" class="data-table">
             <thead>
                 <tr>
                     <th>Thời Gian</th>
@@ -32,9 +32,10 @@
                 </tr>
             </thead>
             <tbody>
-                @foreach (var log in Filtered)
+                @foreach (var log in _logs)
                 {
-                    <tr>
+                    string searchBlob = $"{log.Username} {log.Action} {log.EntityType} {log.Summary} {log.IpAddress}";
+                    <tr data-search="@searchBlob">
                         <td style="white-space:nowrap;">@log.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm:ss")</td>
                         <td><strong>@log.Username</strong></td>
                         <td><span class="badge badge-editor">@log.Action</span></td>
@@ -50,17 +51,9 @@
 
 @code {
     private List<AuditLogEntry> _logs = new();
-    private string _searchText = string.Empty;
 
-    private List<AuditLogEntry> Filtered => _logs.Where(l =>
-        string.IsNullOrWhiteSpace(_searchText) ||
-        l.Username.Contains(_searchText.Trim(), StringComparison.OrdinalIgnoreCase) ||
-        l.Action.Contains(_searchText.Trim(), StringComparison.OrdinalIgnoreCase) ||
-        l.EntityType.Contains(_searchText.Trim(), StringComparison.OrdinalIgnoreCase) ||
-        l.Summary.Contains(_searchText.Trim(), StringComparison.OrdinalIgnoreCase)
-    ).ToList();
-
-    protected override async Task OnInitializedAsync() => await LoadLogsAsync();
-
-    private async Task LoadLogsAsync() => _logs = await AuthService.GetRecentAuditLogsAsync(200);
+    protected override async Task OnInitializedAsync()
+    {
+        _logs = await AuthService.GetRecentAuditLogsAsync(200);
+    }
 }

@@ -2,13 +2,14 @@
 @attribute [Authorize(Roles = "Admin")]
 @inject MemberAuthService AuthService
 @inject UserContextService UserContext
+@inject NavigationManager Nav
 
 <div class="page-header">
     <div>
         <h2>Quản Lý Thành Viên &amp; Phân Quyền (RBAC)</h2>
         <p>Tạo tài khoản, gán quyền Admin / Editor / ReadOnly và kiểm soát quyền xem mật khẩu</p>
     </div>
-    <button class="btn btn-primary" @onclick="OpenCreateModal">+ Thêm Thành Viên</button>
+    <button type="button" class="btn btn-primary" onclick="window.wmOpenModal('createMemberModal')">+ Thêm Thành Viên</button>
 </div>
 
 @if (!string.IsNullOrEmpty(_toast))
@@ -55,11 +56,15 @@
                         </td>
                         <td>@(m.LastLoginAt?.ToLocalTime().ToString("dd/MM/yyyy HH:mm") ?? "Chưa đăng nhập")</td>
                         <td style="white-space:nowrap;">
-                            <button class="btn btn-sm" @onclick="() => OpenEditModal(m)">✏️ Sửa</button>
-                            <button class="btn btn-sm" @onclick="() => OpenResetPasswordModal(m)">🔑 Đổi MK</button>
+                            <button type="button" class="btn btn-sm"
+                                    onclick="window.wmOpenEditMember('@m.Id', '@m.Username', '@(m.DisplayName.Replace("'", "\\'"))', '@(m.Email.Replace("'", "\\'"))', '@m.Role', @(m.CanViewSecrets ? "true" : "false"), @(m.IsActive ? "true" : "false"))">✏️ Sửa</button>
+                            <button type="button" class="btn btn-sm"
+                                    onclick="window.wmOpenResetPwd('@m.Id', '@m.Username')">🔑 Đổi MK</button>
                             @if (!string.Equals(m.Username, _currentUser.Username, StringComparison.OrdinalIgnoreCase))
                             {
-                                <button class="btn btn-sm btn-danger" @onclick="() => DeleteMemberAsync(m)">🗑️</button>
+                                <form method="post" action="/api/members/@m.Id/delete" style="display:inline; margin:0;" onsubmit="return confirm('Xóa tài khoản này?');">
+                                    <button type="submit" class="btn btn-sm btn-danger">🗑️</button>
+                                </form>
                             }
                         </td>
                     </tr>
@@ -69,185 +74,97 @@
     </div>
 </div>
 
-@if (_showCreateModal)
-{
-    <div class="modal-backdrop">
-        <div class="modal-box" style="max-width:520px;">
-            <h3 style="margin-top:0;">Thêm Thành Viên Mới</h3>
+<div id="createMemberModal" class="modal-backdrop" style="display:none;">
+    <div class="modal-box" style="max-width:520px;">
+        <h3 style="margin-top:0;">Thêm Thành Viên Mới</h3>
+        <form method="post" action="/api/members/create">
             <div class="form-grid">
-                <div class="form-field"><label>Username *</label><input class="input" @bind="_newUsername" /></div>
-                <div class="form-field"><label>Tên Hiển Thị</label><input class="input" @bind="_newDisplayName" /></div>
-                <div class="form-field"><label>Email</label><input class="input" @bind="_newEmail" /></div>
-                <div class="form-field"><label>Mật Khẩu *</label><input class="input" type="password" @bind="_newPassword" /></div>
+                <div class="form-field"><label>Username *</label><input class="input" name="Username" required /></div>
+                <div class="form-field"><label>Tên Hiển Thị</label><input class="input" name="DisplayName" /></div>
+                <div class="form-field"><label>Email</label><input class="input" name="Email" /></div>
+                <div class="form-field"><label>Mật Khẩu *</label><input class="input" type="password" name="Password" required /></div>
                 <div class="form-field">
                     <label>Role</label>
-                    <select class="select" @bind="_newRole">
-                        <option value="@MemberRole.ReadOnly">ReadOnly (Chỉ xem)</option>
-                        <option value="@MemberRole.Editor">Editor (Thêm / Sửa / Xóa)</option>
-                        <option value="@MemberRole.Admin">Admin (Toàn quyền)</option>
+                    <select class="select" name="Role">
+                        <option value="ReadOnly">ReadOnly (Chỉ xem)</option>
+                        <option value="Editor">Editor (Thêm / Sửa / Xóa)</option>
+                        <option value="Admin">Admin (Toàn quyền)</option>
                     </select>
                 </div>
             </div>
             <label style="display:flex; align-items:center; gap:8px; margin-top:12px;">
-                <input type="checkbox" @bind="_newCanViewSecrets" /> Cho phép xem mật khẩu VM/DBA (nếu là ReadOnly)
+                <input type="checkbox" name="CanViewSecrets" /> Cho phép xem mật khẩu VM/DBA (nếu là ReadOnly)
             </label>
             <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:16px;">
-                <button class="btn" @onclick="() => _showCreateModal = false">Hủy</button>
-                <button class="btn btn-primary" @onclick="CreateMemberAsync">Tạo Tài Khoản</button>
+                <button type="button" class="btn" onclick="window.wmCloseModal('createMemberModal')">Hủy</button>
+                <button type="submit" class="btn btn-primary">Tạo Tài Khoản</button>
             </div>
-        </div>
+        </form>
     </div>
-}
+</div>
 
-@if (_editingMember != null)
-{
-    <div class="modal-backdrop">
-        <div class="modal-box" style="max-width:520px;">
-            <h3 style="margin-top:0;">Sửa Thành Viên: @_editingMember.Username</h3>
+<div id="editMemberModal" class="modal-backdrop" style="display:none;">
+    <div class="modal-box" style="max-width:520px;">
+        <h3 id="editMemberTitle" style="margin-top:0;">Sửa Thành Viên</h3>
+        <form method="post" action="/api/members/update">
+            <input type="hidden" id="em_Id" name="Id" />
             <div class="form-grid">
-                <div class="form-field"><label>Tên Hiển Thị</label><input class="input" @bind="_editingMember.DisplayName" /></div>
-                <div class="form-field"><label>Email</label><input class="input" @bind="_editingMember.Email" /></div>
+                <div class="form-field"><label>Tên Hiển Thị</label><input id="em_DisplayName" name="DisplayName" class="input" /></div>
+                <div class="form-field"><label>Email</label><input id="em_Email" name="Email" class="input" /></div>
                 <div class="form-field">
                     <label>Role</label>
-                    <select class="select" @bind="_editingMember.Role">
-                        <option value="@MemberRole.ReadOnly">ReadOnly</option>
-                        <option value="@MemberRole.Editor">Editor</option>
-                        <option value="@MemberRole.Admin">Admin</option>
+                    <select id="em_Role" name="Role" class="select">
+                        <option value="ReadOnly">ReadOnly</option>
+                        <option value="Editor">Editor</option>
+                        <option value="Admin">Admin</option>
                     </select>
                 </div>
             </div>
             <label style="display:flex; align-items:center; gap:8px; margin-top:12px;">
-                <input type="checkbox" @bind="_editingMember.CanViewSecrets" /> Cho phép xem mật khẩu VM/DBA
+                <input type="checkbox" id="em_CanViewSecrets" name="CanViewSecrets" /> Cho phép xem mật khẩu VM/DBA
             </label>
             <label style="display:flex; align-items:center; gap:8px; margin-top:8px;">
-                <input type="checkbox" @bind="_editingMember.IsActive" /> Tài khoản đang hoạt động
+                <input type="checkbox" id="em_IsActive" name="IsActive" /> Tài khoản đang hoạt động
             </label>
             <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:16px;">
-                <button class="btn" @onclick="() => _editingMember = null">Hủy</button>
-                <button class="btn btn-primary" @onclick="SaveEditMemberAsync">Lưu Thay Đổi</button>
+                <button type="button" class="btn" onclick="window.wmCloseModal('editMemberModal')">Hủy</button>
+                <button type="submit" class="btn btn-primary">Lưu Thay Đổi</button>
             </div>
-        </div>
+        </form>
     </div>
-}
+</div>
 
-@if (_resetMember != null)
-{
-    <div class="modal-backdrop">
-        <div class="modal-box" style="max-width:420px;">
-            <h3 style="margin-top:0;">Đặt Lại Mật Khẩu: @_resetMember.Username</h3>
+<div id="resetPwdModal" class="modal-backdrop" style="display:none;">
+    <div class="modal-box" style="max-width:420px;">
+        <h3 id="resetPwdTitle" style="margin-top:0;">Đặt Lại Mật Khẩu</h3>
+        <form method="post" action="/api/members/reset-password">
+            <input type="hidden" id="rp_Id" name="Id" />
             <div class="form-field">
                 <label>Mật khẩu mới *</label>
-                <input class="input" type="password" @bind="_resetNewPassword" />
+                <input id="rp_NewPassword" name="NewPassword" class="input" type="password" required />
             </div>
             <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:16px;">
-                <button class="btn" @onclick="() => _resetMember = null">Hủy</button>
-                <button class="btn btn-primary" @onclick="ResetPasswordAsync">Cập Nhật Mật Khẩu</button>
+                <button type="button" class="btn" onclick="window.wmCloseModal('resetPwdModal')">Hủy</button>
+                <button type="submit" class="btn btn-primary">Cập Nhật Mật Khẩu</button>
             </div>
-        </div>
+        </form>
     </div>
-}
+</div>
 
 @code {
     private CurrentWebUser _currentUser = new("", "", "", MemberRole.ReadOnly, false);
     private List<MemberAccount> _members = new();
-    private bool _showCreateModal;
-    private string _newUsername = "";
-    private string _newDisplayName = "";
-    private string _newEmail = "";
-    private string _newPassword = "";
-    private MemberRole _newRole = MemberRole.ReadOnly;
-    private bool _newCanViewSecrets;
-
-    private MemberAccount? _editingMember;
-    private MemberAccount? _resetMember;
-    private string _resetNewPassword = "";
     private string? _toast;
     private string? _error;
 
     protected override async Task OnInitializedAsync()
     {
         _currentUser = await UserContext.GetCurrentUserAsync();
-        await LoadMembersAsync();
-    }
+        var uri = Nav.ToAbsoluteUri(Nav.Uri);
+        var query = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(uri.Query);
+        if (query.TryGetValue("toast", out var t)) _toast = t.ToString();
+        if (query.TryGetValue("error", out var e)) _error = e.ToString();
 
-    private async Task LoadMembersAsync()
-    {
         _members = await AuthService.GetAllMembersAsync();
-    }
-
-    private void OpenCreateModal()
-    {
-        _newUsername = "";
-        _newDisplayName = "";
-        _newEmail = "";
-        _newPassword = "";
-        _newRole = MemberRole.ReadOnly;
-        _newCanViewSecrets = false;
-        _showCreateModal = true;
-    }
-
-    private async Task CreateMemberAsync()
-    {
-        _error = null;
-        try
-        {
-            var created = await AuthService.CreateMemberAsync(_newUsername, _newDisplayName, _newEmail, _newPassword, _newRole, _newCanViewSecrets);
-            await AuthService.LogAuditAsync(_currentUser.MemberId, _currentUser.Username, "Create", "Member", created.Id, $"Tạo thành viên {created.Username} (Role: {created.Role})");
-            _showCreateModal = false;
-            _toast = $"Đã tạo tài khoản '{created.Username}'.";
-            await LoadMembersAsync();
-        }
-        catch (Exception ex) { _error = ex.Message; }
-    }
-
-    private void OpenEditModal(MemberAccount m)
-    {
-        _editingMember = new MemberAccount
-        {
-            Id = m.Id,
-            Username = m.Username,
-            DisplayName = m.DisplayName,
-            Email = m.Email,
-            Role = m.Role,
-            CanViewSecrets = m.CanViewSecrets,
-            IsActive = m.IsActive
-        };
-    }
-
-    private async Task SaveEditMemberAsync()
-    {
-        if (_editingMember == null) return;
-        await AuthService.UpdateMemberAsync(_editingMember.Id, _editingMember.DisplayName, _editingMember.Email, _editingMember.Role, _editingMember.CanViewSecrets, _editingMember.IsActive);
-        await AuthService.LogAuditAsync(_currentUser.MemberId, _currentUser.Username, "Update", "Member", _editingMember.Id, $"Cập nhật quyền {_editingMember.Username}: Role={_editingMember.Role}, Active={_editingMember.IsActive}");
-        _editingMember = null;
-        _toast = "Đã cập nhật thông tin thành viên.";
-        await LoadMembersAsync();
-    }
-
-    private void OpenResetPasswordModal(MemberAccount m)
-    {
-        _resetMember = m;
-        _resetNewPassword = "";
-    }
-
-    private async Task ResetPasswordAsync()
-    {
-        if (_resetMember == null) return;
-        try
-        {
-            await AuthService.ResetPasswordAsync(_resetMember.Id, _resetNewPassword);
-            await AuthService.LogAuditAsync(_currentUser.MemberId, _currentUser.Username, "Update", "Member", _resetMember.Id, $"Đặt lại mật khẩu cho {_resetMember.Username}");
-            _toast = $"Đã đặt lại mật khẩu cho '{_resetMember.Username}'.";
-            _resetMember = null;
-        }
-        catch (Exception ex) { _error = ex.Message; }
-    }
-
-    private async Task DeleteMemberAsync(MemberAccount m)
-    {
-        await AuthService.DeleteMemberAsync(m.Id);
-        await AuthService.LogAuditAsync(_currentUser.MemberId, _currentUser.Username, "Delete", "Member", m.Id, $"Xóa thành viên {m.Username}");
-        _toast = $"Đã xóa tài khoản '{m.Username}'.";
-        await LoadMembersAsync();
     }
 }

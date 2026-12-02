@@ -1,8 +1,9 @@
 @page "/projects"
 @attribute [Authorize]
+@using System.Text.Json
 @inject ProjectRepository ProjectRepo
-@inject MemberAuthService AuthService
 @inject UserContextService UserContext
+@inject NavigationManager Nav
 
 <div class="page-header">
     <div>
@@ -13,7 +14,7 @@
         <a class="btn" href="/api/export/projects" target="_blank">📥 Xuất Excel</a>
         @if (_user.CanEdit)
         {
-            <button class="btn btn-primary" @onclick="OpenAddModal">+ Thêm Dự Án</button>
+            <button type="button" class="btn btn-primary" onclick="window.wmOpenProjectModal(null)">+ Thêm Dự Án</button>
         }
     </div>
 </div>
@@ -29,9 +30,9 @@
 
 <div class="card">
     <div class="toolbar">
-        <input class="input" style="min-width:280px;" placeholder="Tìm tên dự án, DB User, Tablespace, Host, PIC..."
-               @bind="_searchText" @bind:event="oninput" />
-        <select class="select" @bind="_selectedHost">
+        <input id="projSearch" class="input" style="min-width:280px;" placeholder="Tìm tên dự án, DB User, Tablespace, Host, PIC..."
+               oninput="window.wmFilterProjects()" />
+        <select id="projHostFilter" class="select" onchange="window.wmFilterProjects()">
             <option value="">-- Tất cả DB Host --</option>
             @foreach (var h in _distinctHosts)
             {
@@ -39,12 +40,12 @@
             }
         </select>
         <span style="margin-left:auto; color:var(--text-secondary); font-size:12.5px;">
-            Hiển thị <strong>@FilteredProjects.Count</strong> / @_projects.Count dự án
+            Hiển thị <strong id="projVisibleCount">@_projects.Count</strong> / @_projects.Count dự án
         </span>
     </div>
 
     <div class="table-wrap">
-        <table class="data-table">
+        <table id="projTable" class="data-table">
             <thead>
                 <tr>
                     <th>No</th>
@@ -58,9 +59,28 @@
                 </tr>
             </thead>
             <tbody>
-                @foreach (var p in FilteredProjects)
+                @foreach (var p in _projects)
                 {
-                    <tr>
+                    string searchBlob = $"{p.No} {p.ProjectName} {p.Description} {p.SourceFolder} {p.TnsName} {p.HostServer} {p.ServiceName} {p.DbUsers} {p.Tablespace} {p.PersonInCharge}";
+                    string projJson = JsonSerializer.Serialize(new
+                    {
+                        id = p.Id,
+                        no = p.No,
+                        projectName = p.ProjectName,
+                        sourceFolder = p.SourceFolder,
+                        tnsName = p.TnsName,
+                        hostServer = p.HostServer,
+                        serviceName = p.ServiceName,
+                        port = p.Port,
+                        dbUsers = p.DbUsers,
+                        tablespace = p.Tablespace,
+                        dbaUsername = p.DbaUsername,
+                        dbaPassword = _user.EffectiveCanViewSecrets ? p.DbaPassword : "",
+                        personInCharge = p.PersonInCharge,
+                        description = p.Description
+                    });
+                    string script = BuildOracleCleanupScript(p);
+                    <tr data-search="@searchBlob" data-host="@(p.HostServer?.Trim() ?? "")">
                         <td>@p.No</td>
                         <td>
                             <strong>@p.ProjectName</strong>
@@ -78,12 +98,18 @@
                         <td>@p.Tablespace</td>
                         <td>@p.PersonInCharge</td>
                         <td style="white-space:nowrap;">
-                            <button class="btn btn-sm" @onclick="() => _scriptProject = p" title="Xem SQL Cleanup Script">📜 SQL</button>
+                            <button type="button" class="btn btn-sm" data-name="@p.ProjectName" data-script="@script"
+                                    onclick="window.wmShowOracleScript(this.getAttribute('data-name'), this.getAttribute('data-script'))" title="Xem SQL Cleanup Script">📜 SQL</button>
                             @if (_user.CanEdit)
                             {
-                                <button class="btn btn-sm" @onclick="() => OpenEditModal(p)" title="Sửa">✏️</button>
-                                <button class="btn btn-sm" @onclick="() => CloneProjectAsync(p)" title="Nhân bản">📄</button>
-                                <button class="btn btn-sm btn-danger" @onclick="() => MoveToDeletedAsync(p)" title="Chuyển vào Thùng rác">🗑️</button>
+                                <button type="button" class="btn btn-sm" data-proj="@projJson"
+                                        onclick="window.wmOpenProjectModal(JSON.parse(this.getAttribute('data-proj')))" title="Sửa">✏️</button>
+                                <form method="post" action="/api/projects/@p.Id/clone" style="display:inline; margin:0;">
+                                    <button type="submit" class="btn btn-sm" title="Nhân bản">📄</button>
+                                </form>
+                                <form method="post" action="/api/projects/@p.Id/delete" style="display:inline; margin:0;" onsubmit="return confirm('Chuyển dự án vào thùng rác?');">
+                                    <button type="submit" class="btn btn-sm btn-danger" title="Chuyển vào Thùng rác">🗑️</button>
+                                </form>
                             }
                         </td>
                     </tr>
@@ -93,85 +119,64 @@
     </div>
 </div>
 
-@if (_editingProject != null && _user.CanEdit)
+@if (_user.CanEdit)
 {
-    <div class="modal-backdrop">
+    <div id="projModal" class="modal-backdrop" style="display:none;">
         <div class="modal-box">
-            <h3 style="margin-top:0;">@(_isNew ? "Thêm Dự Án Mới" : $"Chỉnh Sửa Dự Án: {_editingProject.ProjectName}")</h3>
-            <div class="form-grid">
-                <div class="form-field"><label>No</label><input class="input" @bind="_editingProject.No" /></div>
-                <div class="form-field"><label>Tên Dự Án *</label><input class="input" @bind="_editingProject.ProjectName" /></div>
-                <div class="form-field"><label>Source Folder</label><input class="input" @bind="_editingProject.SourceFolder" /></div>
-                <div class="form-field"><label>TNS Name</label><input class="input" @bind="_editingProject.TnsName" /></div>
-                <div class="form-field"><label>Host Server</label><input class="input" @bind="_editingProject.HostServer" /></div>
-                <div class="form-field"><label>Service Name</label><input class="input" @bind="_editingProject.ServiceName" /></div>
-                <div class="form-field"><label>Port</label><input class="input" @bind="_editingProject.Port" /></div>
-                <div class="form-field"><label>DB Users</label><input class="input" @bind="_editingProject.DbUsers" /></div>
-                <div class="form-field"><label>Tablespace</label><input class="input" @bind="_editingProject.Tablespace" /></div>
-                <div class="form-field"><label>DBA Username</label><input class="input" @bind="_editingProject.DbaUsername" /></div>
-                <div class="form-field"><label>DBA Password</label><input class="input" @bind="_editingProject.DbaPassword" /></div>
-                <div class="form-field"><label>Người Phụ Trách</label><input class="input" @bind="_editingProject.PersonInCharge" /></div>
-            </div>
-            <div class="form-field" style="margin-top:10px;">
-                <label>Mô tả / Ghi chú</label>
-                <textarea class="textarea" rows="2" @bind="_editingProject.Description"></textarea>
-            </div>
-            <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:16px;">
-                <button class="btn" @onclick="() => _editingProject = null">Hủy</button>
-                <button class="btn btn-primary" @onclick="SaveProjectAsync">Lưu Dự Án</button>
-            </div>
+            <h3 id="projModalTitle" style="margin-top:0;">Thêm Dự Án Mới</h3>
+            <form method="post" action="/api/projects/save">
+                <input type="hidden" id="proj_Id" name="Id" />
+                <div class="form-grid">
+                    <div class="form-field"><label>No</label><input id="proj_No" name="No" class="input" /></div>
+                    <div class="form-field"><label>Tên Dự Án *</label><input id="proj_ProjectName" name="ProjectName" class="input" required /></div>
+                    <div class="form-field"><label>Source Folder</label><input id="proj_SourceFolder" name="SourceFolder" class="input" /></div>
+                    <div class="form-field"><label>TNS Name</label><input id="proj_TnsName" name="TnsName" class="input" /></div>
+                    <div class="form-field"><label>Host Server</label><input id="proj_HostServer" name="HostServer" class="input" /></div>
+                    <div class="form-field"><label>Service Name</label><input id="proj_ServiceName" name="ServiceName" class="input" /></div>
+                    <div class="form-field"><label>Port</label><input id="proj_Port" name="Port" class="input" /></div>
+                    <div class="form-field"><label>DB Users</label><input id="proj_DbUsers" name="DbUsers" class="input" /></div>
+                    <div class="form-field"><label>Tablespace</label><input id="proj_Tablespace" name="Tablespace" class="input" /></div>
+                    <div class="form-field"><label>DBA Username</label><input id="proj_DbaUsername" name="DbaUsername" class="input" /></div>
+                    <div class="form-field"><label>DBA Password</label><input id="proj_DbaPassword" name="DbaPassword" class="input" /></div>
+                    <div class="form-field"><label>Người Phụ Trách</label><input id="proj_PersonInCharge" name="PersonInCharge" class="input" /></div>
+                </div>
+                <div class="form-field" style="margin-top:10px;">
+                    <label>Mô tả / Ghi chú</label>
+                    <textarea id="proj_Description" name="Description" class="textarea" rows="2"></textarea>
+                </div>
+                <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:16px;">
+                    <button type="button" class="btn" onclick="window.wmCloseModal('projModal')">Hủy</button>
+                    <button type="submit" class="btn btn-primary">Lưu Dự Án</button>
+                </div>
+            </form>
         </div>
     </div>
 }
 
-@if (_scriptProject != null)
-{
-    <div class="modal-backdrop">
-        <div class="modal-box">
-            <h3 style="margin-top:0;">Oracle Cleanup Script — @_scriptProject.ProjectName</h3>
-            <pre style="background:var(--bg-app); padding:12px; border-radius:8px; overflow:auto; font-size:12.5px;">@BuildOracleCleanupScript(_scriptProject)</pre>
-            <div style="display:flex; justify-content:flex-end; margin-top:12px;">
-                <button class="btn btn-primary" @onclick="() => _scriptProject = null">Đóng</button>
-            </div>
+<div id="scriptModal" class="modal-backdrop" style="display:none;">
+    <div class="modal-box">
+        <h3 id="scriptModalTitle" style="margin-top:0;">Oracle Cleanup Script</h3>
+        <pre id="scriptModalBody" style="background:var(--bg-app); padding:12px; border-radius:8px; overflow:auto; font-size:12.5px;"></pre>
+        <div style="display:flex; justify-content:flex-end; margin-top:12px;">
+            <button type="button" class="btn btn-primary" onclick="window.wmCloseModal('scriptModal')">Đóng</button>
         </div>
     </div>
-}
+</div>
 
 @code {
     private CurrentWebUser _user = new("", "", "", MemberRole.ReadOnly, false);
     private List<ProjectEntry> _projects = new();
     private List<string> _distinctHosts = new();
-    private string _searchText = string.Empty;
-    private string _selectedHost = string.Empty;
-    private ProjectEntry? _editingProject;
-    private ProjectEntry? _scriptProject;
-    private bool _isNew;
     private string? _toast;
     private string? _error;
-
-    private List<ProjectEntry> FilteredProjects => _projects.Where(p =>
-    {
-        if (!string.IsNullOrWhiteSpace(_selectedHost) && !string.Equals(p.HostServer?.Trim(), _selectedHost, StringComparison.OrdinalIgnoreCase))
-            return false;
-        if (string.IsNullOrWhiteSpace(_searchText)) return true;
-        string q = _searchText.Trim();
-        return (p.ProjectName?.Contains(q, StringComparison.OrdinalIgnoreCase) ?? false)
-            || (p.DbUsers?.Contains(q, StringComparison.OrdinalIgnoreCase) ?? false)
-            || (p.Tablespace?.Contains(q, StringComparison.OrdinalIgnoreCase) ?? false)
-            || (p.HostServer?.Contains(q, StringComparison.OrdinalIgnoreCase) ?? false)
-            || (p.PersonInCharge?.Contains(q, StringComparison.OrdinalIgnoreCase) ?? false)
-            || (p.SourceFolder?.Contains(q, StringComparison.OrdinalIgnoreCase) ?? false);
-    }).ToList();
 
     protected override async Task OnInitializedAsync()
     {
         _user = await UserContext.GetCurrentUserAsync();
-        LoadData();
-    }
+        var uri = Nav.ToAbsoluteUri(Nav.Uri);
+        var query = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(uri.Query);
+        if (query.TryGetValue("toast", out var t)) _toast = t.ToString();
 
-    private void LoadData()
-    {
-        _error = null;
         try
         {
             _projects = ProjectRepo.GetAll(isDeleted: false);
@@ -182,54 +187,6 @@
                 .ToList()!;
         }
         catch (Exception ex) { _error = ex.Message; }
-    }
-
-    private void OpenAddModal()
-    {
-        if (!_user.CanEdit) return;
-        _isNew = true;
-        _editingProject = new ProjectEntry { Id = Guid.NewGuid().ToString(), Port = "1521", ServiceName = "ORCL", DbaUsername = "SYSTEM" };
-    }
-
-    private void OpenEditModal(ProjectEntry p)
-    {
-        if (!_user.CanEdit) return;
-        _isNew = false;
-        _editingProject = p.Clone();
-    }
-
-    private async Task SaveProjectAsync()
-    {
-        if (!_user.CanEdit || _editingProject == null) return;
-        try
-        {
-            int sortOrder = _isNew ? _projects.Count : Math.Max(0, _projects.FindIndex(x => x.Id == _editingProject.Id));
-            ProjectRepo.Upsert(_editingProject, isDeleted: false, sortOrder: sortOrder);
-            await AuthService.LogAuditAsync(_user.MemberId, _user.Username, _isNew ? "Create" : "Update", "Project", _editingProject.Id, $"{(_isNew ? "Thêm" : "Cập nhật")} dự án {_editingProject.ProjectName}");
-            _editingProject = null;
-            _toast = "Đã lưu thông tin dự án.";
-            LoadData();
-        }
-        catch (Exception ex) { _error = ex.Message; }
-    }
-
-    private async Task CloneProjectAsync(ProjectEntry p)
-    {
-        if (!_user.CanEdit) return;
-        var clone = p.CloneAsNew($"{p.ProjectName} - Copy");
-        ProjectRepo.Upsert(clone, isDeleted: false, sortOrder: _projects.Count);
-        await AuthService.LogAuditAsync(_user.MemberId, _user.Username, "Create", "Project", clone.Id, $"Nhân bản dự án {p.ProjectName} -> {clone.ProjectName}");
-        _toast = $"Đã nhân bản dự án '{clone.ProjectName}'.";
-        LoadData();
-    }
-
-    private async Task MoveToDeletedAsync(ProjectEntry p)
-    {
-        if (!_user.CanEdit) return;
-        ProjectRepo.MoveToDeleted(new[] { p });
-        await AuthService.LogAuditAsync(_user.MemberId, _user.Username, "Delete", "Project", p.Id, $"Chuyển dự án {p.ProjectName} vào thùng rác");
-        _toast = $"Đã chuyển dự án '{p.ProjectName}' vào thùng rác.";
-        LoadData();
     }
 
     private static string BuildOracleCleanupScript(ProjectEntry p)

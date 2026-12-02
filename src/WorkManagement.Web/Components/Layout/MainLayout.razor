@@ -48,7 +48,7 @@
                     </div>
 
                     <div class="topbar-right">
-                        <button type="button" class="btn btn-sm" @onclick="ToggleThemeAsync">🌓 Giao diện</button>
+                        <button type="button" class="btn btn-sm" onclick="window.wmTheme.toggle()">🌓 Giao diện</button>
                         <span><strong>@_user.DisplayName</strong> (@_user.Username)</span>
                         <form method="post" action="/api/auth/logout" style="margin:0;">
                             <button type="submit" class="btn btn-sm">Đăng xuất</button>
@@ -79,11 +79,6 @@
             _dbSummary = DbConfigService.Load().GetDisplaySummary();
         }
         catch { }
-    }
-
-    private async Task ToggleThemeAsync()
-    {
-        await JS.InvokeVoidAsync("wmTheme.toggle");
     }
 
     private static string GetRoleBadgeClass(MemberRole role) => role switch

@@ -6,31 +6,10 @@
     <base href="/" />
     <title>WorkManagement Web Hub</title>
     <link rel="stylesheet" href="app.css" />
-    <HeadOutlet @rendermode="InteractiveServer" />
+    <HeadOutlet />
 </head>
 <body>
-    <Routes @rendermode="InteractiveServer" />
-    <script src="_framework/blazor.web.js"></script>
-    <script>
-        window.wmTheme = {
-            toggle: function () {
-                const cur = document.documentElement.getAttribute('data-theme');
-                const next = cur === 'dark' ? 'light' : 'dark';
-                document.documentElement.setAttribute('data-theme', next);
-                localStorage.setItem('wm_theme', next);
-                return next;
-            },
-            init: function () {
-                const saved = localStorage.getItem('wm_theme');
-                if (saved === 'dark') {
-                    document.documentElement.setAttribute('data-theme', 'dark');
-                }
-            }
-        };
-        window.wmTheme.init();
-        window.wmCopyText = async function (text) {
-            try { await navigator.clipboard.writeText(text); return true; } catch { return false; }
-        };
-    </script>
+    <Routes />
+    <script src="app.js"></script>
 </body>
 </html>

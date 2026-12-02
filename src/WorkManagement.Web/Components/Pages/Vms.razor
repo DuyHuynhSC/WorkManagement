@@ -1,9 +1,9 @@
 @page "/vms"
 @attribute [Authorize]
+@using System.Text.Json
 @inject VmRepository VmRepo
-@inject MemberAuthService AuthService
 @inject UserContextService UserContext
-@inject IJSRuntime JS
+@inject NavigationManager Nav
 
 <div class="page-header">
     <div>
@@ -14,7 +14,7 @@
         <a class="btn" href="/api/export/vms" target="_blank">📥 Xuất Excel</a>
         @if (_user.CanEdit)
         {
-            <button class="btn btn-primary" @onclick="OpenAddModal">+ Thêm Máy Ảo</button>
+            <button type="button" class="btn btn-primary" onclick="window.wmOpenVmModal(null)">+ Thêm Máy Ảo</button>
         }
     </div>
 </div>
@@ -30,18 +30,18 @@
 
 <div class="card">
     <div class="toolbar">
-        <input class="input" style="min-width:280px;" placeholder="Tìm IP, tên máy, tester, TNS, DB..."
-               @bind="_searchText" @bind:event="oninput" />
-        <label style="display:flex; align-items:center; gap:6px; font-size:13px;">
-            <input type="checkbox" @bind="_onlyFavorite" /> Chỉ hiện Yêu thích (★)
+        <input id="vmSearch" class="input" style="min-width:280px;" placeholder="Tìm IP, tên máy, tester, TNS, DB..."
+               oninput="window.wmFilterVms()" />
+        <label style="display:flex; align-items:center; gap:6px; font-size:13px; cursor:pointer;">
+            <input id="vmFavOnly" type="checkbox" onchange="window.wmFilterVms()" /> Chỉ hiện Yêu thích (★)
         </label>
         <span style="margin-left:auto; color:var(--text-secondary); font-size:12.5px;">
-            Hiển thị <strong>@FilteredVms.Count</strong> / @_vms.Count máy ảo
+            Hiển thị <strong id="vmVisibleCount">@_vms.Count</strong> / @_vms.Count máy ảo
         </span>
     </div>
 
     <div class="table-wrap">
-        <table class="data-table">
+        <table id="vmTable" class="data-table">
             <thead>
                 <tr>
                     <th>★</th>
@@ -57,16 +57,37 @@
                 </tr>
             </thead>
             <tbody>
-                @foreach (var vm in FilteredVms)
+                @foreach (var vm in _vms)
                 {
-                    bool revealed = _revealedIds.Contains(vm.Id);
-                    <tr>
+                    string searchBlob = $"{vm.No} {vm.Ip} {vm.MachineName} {vm.Os} {vm.Username} {vm.Tns} {vm.DatabaseName} {vm.OracleVersion} {vm.Tester} {vm.Notes}";
+                    string vmJson = JsonSerializer.Serialize(new
+                    {
+                        id = vm.Id,
+                        no = vm.No,
+                        ip = vm.Ip,
+                        machineName = vm.MachineName,
+                        domainOrWorkgroup = vm.DomainOrWorkgroup,
+                        os = vm.Os,
+                        username = vm.Username,
+                        password = _user.EffectiveCanViewSecrets ? vm.Password : "",
+                        tns = vm.Tns,
+                        databaseName = vm.DatabaseName,
+                        oracleVersion = vm.OracleVersion,
+                        dbaUser = vm.DbaUser,
+                        dbaPassword = _user.EffectiveCanViewSecrets ? vm.DbaPassword : "",
+                        tester = vm.Tester,
+                        expirationDate = vm.ExpirationDate,
+                        notes = vm.Notes
+                    });
+                    <tr data-search="@searchBlob" data-fav="@(vm.IsFavorite ? "true" : "false")">
                         <td>
                             @if (_user.CanEdit)
                             {
-                                <button class="btn btn-sm" @onclick="() => ToggleFavoriteAsync(vm)" title="Đánh dấu yêu thích">
-                                    @(vm.IsFavorite ? "⭐" : "☆")
-                                </button>
+                                <form method="post" action="/api/vms/@vm.Id/toggle-favorite" style="margin:0;">
+                                    <button type="submit" class="btn btn-sm" title="Đánh dấu yêu thích">
+                                        @(vm.IsFavorite ? "⭐" : "☆")
+                                    </button>
+                                </form>
                             }
                             else
                             {
@@ -82,9 +103,9 @@
                             @if (_user.EffectiveCanViewSecrets)
                             {
                                 <div style="display:flex; align-items:center; gap:4px; margin-top:2px;">
-                                    <code>@(revealed ? vm.Password : "••••••")</code>
-                                    <button class="btn btn-sm" @onclick="() => ToggleReveal(vm.Id)" title="Hiện/Ẩn">👁️</button>
-                                    <button class="btn btn-sm" @onclick="() => CopyTextAsync(vm.Password)" title="Copy">📋</button>
+                                    <code data-secret="@vm.Password" data-revealed="false">••••••</code>
+                                    <button type="button" class="btn btn-sm" onclick="window.wmToggleReveal(this)" title="Hiện/Ẩn">👁️</button>
+                                    <button type="button" class="btn btn-sm" data-copy="@vm.Password" onclick="window.wmCopyText(this.getAttribute('data-copy'), this)" title="Copy">📋</button>
                                 </div>
                             }
                             else
@@ -102,8 +123,10 @@
                             <a class="btn btn-sm" href="/api/vms/@vm.Id/rdp" title="Tải file RDP">🖥️ RDP</a>
                             @if (_user.CanEdit)
                             {
-                                <button class="btn btn-sm" @onclick="() => OpenEditModal(vm)">✏️</button>
-                                <button class="btn btn-sm btn-danger" @onclick="() => DeleteVmAsync(vm)">🗑️</button>
+                                <button type="button" class="btn btn-sm" data-vm="@vmJson" onclick="window.wmOpenVmModal(JSON.parse(this.getAttribute('data-vm')))">✏️</button>
+                                <form method="post" action="/api/vms/@vm.Id/delete" style="display:inline; margin:0;" onsubmit="return confirm('Xóa máy ảo này?');">
+                                    <button type="submit" class="btn btn-sm btn-danger">🗑️</button>
+                                </form>
                             }
                         </td>
                     </tr>
@@ -113,37 +136,38 @@
     </div>
 </div>
 
-@if (_editingVm != null && _user.CanEdit)
+@if (_user.CanEdit)
 {
-    <div class="modal-backdrop">
+    <div id="vmModal" class="modal-backdrop" style="display:none;">
         <div class="modal-box">
-            <h3 style="margin-top:0;">@(_isNew ? "Thêm Máy Ảo Mới" : $"Chỉnh Sửa Máy Ảo: {_editingVm.MachineName}")</h3>
-
-            <div class="form-grid">
-                <div class="form-field"><label>No</label><input class="input" @bind="_editingVm.No" /></div>
-                <div class="form-field"><label>IP *</label><input class="input" @bind="_editingVm.Ip" /></div>
-                <div class="form-field"><label>Tên Máy</label><input class="input" @bind="_editingVm.MachineName" /></div>
-                <div class="form-field"><label>Domain / Workgroup</label><input class="input" @bind="_editingVm.DomainOrWorkgroup" /></div>
-                <div class="form-field"><label>Hệ Điều Hành (OS)</label><input class="input" @bind="_editingVm.Os" /></div>
-                <div class="form-field"><label>Username</label><input class="input" @bind="_editingVm.Username" /></div>
-                <div class="form-field"><label>Password</label><input class="input" @bind="_editingVm.Password" /></div>
-                <div class="form-field"><label>TNS</label><input class="input" @bind="_editingVm.Tns" /></div>
-                <div class="form-field"><label>Database Name</label><input class="input" @bind="_editingVm.DatabaseName" /></div>
-                <div class="form-field"><label>Oracle Version</label><input class="input" @bind="_editingVm.OracleVersion" /></div>
-                <div class="form-field"><label>DBA User</label><input class="input" @bind="_editingVm.DbaUser" /></div>
-                <div class="form-field"><label>DBA Password</label><input class="input" @bind="_editingVm.DbaPassword" /></div>
-                <div class="form-field"><label>Tester</label><input class="input" @bind="_editingVm.Tester" /></div>
-                <div class="form-field"><label>Hạn Dùng</label><input class="input" @bind="_editingVm.ExpirationDate" /></div>
-            </div>
-            <div class="form-field" style="margin-top:10px;">
-                <label>Ghi Chú</label>
-                <textarea class="textarea" rows="2" @bind="_editingVm.Notes"></textarea>
-            </div>
-
-            <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:16px;">
-                <button class="btn" @onclick="CloseModal">Hủy</button>
-                <button class="btn btn-primary" @onclick="SaveVmAsync">Lưu Thay Đổi</button>
-            </div>
+            <h3 id="vmModalTitle" style="margin-top:0;">Thêm Máy Ảo Mới</h3>
+            <form method="post" action="/api/vms/save">
+                <input type="hidden" id="vm_Id" name="Id" />
+                <div class="form-grid">
+                    <div class="form-field"><label>No</label><input id="vm_No" name="No" class="input" /></div>
+                    <div class="form-field"><label>IP *</label><input id="vm_Ip" name="Ip" class="input" required /></div>
+                    <div class="form-field"><label>Tên Máy</label><input id="vm_MachineName" name="MachineName" class="input" /></div>
+                    <div class="form-field"><label>Domain / Workgroup</label><input id="vm_DomainOrWorkgroup" name="DomainOrWorkgroup" class="input" /></div>
+                    <div class="form-field"><label>Hệ Điều Hành (OS)</label><input id="vm_Os" name="Os" class="input" /></div>
+                    <div class="form-field"><label>Username</label><input id="vm_Username" name="Username" class="input" /></div>
+                    <div class="form-field"><label>Password</label><input id="vm_Password" name="Password" class="input" /></div>
+                    <div class="form-field"><label>TNS</label><input id="vm_Tns" name="Tns" class="input" /></div>
+                    <div class="form-field"><label>Database Name</label><input id="vm_DatabaseName" name="DatabaseName" class="input" /></div>
+                    <div class="form-field"><label>Oracle Version</label><input id="vm_OracleVersion" name="OracleVersion" class="input" /></div>
+                    <div class="form-field"><label>DBA User</label><input id="vm_DbaUser" name="DbaUser" class="input" /></div>
+                    <div class="form-field"><label>DBA Password</label><input id="vm_DbaPassword" name="DbaPassword" class="input" /></div>
+                    <div class="form-field"><label>Tester</label><input id="vm_Tester" name="Tester" class="input" /></div>
+                    <div class="form-field"><label>Hạn Dùng</label><input id="vm_ExpirationDate" name="ExpirationDate" class="input" /></div>
+                </div>
+                <div class="form-field" style="margin-top:10px;">
+                    <label>Ghi Chú</label>
+                    <textarea id="vm_Notes" name="Notes" class="textarea" rows="2"></textarea>
+                </div>
+                <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:16px;">
+                    <button type="button" class="btn" onclick="window.wmCloseModal('vmModal')">Hủy</button>
+                    <button type="submit" class="btn btn-primary">Lưu Thay Đổi</button>
+                </div>
+            </form>
         </div>
     </div>
 }
@@ -151,99 +175,17 @@
 @code {
     private CurrentWebUser _user = new("", "", "", MemberRole.ReadOnly, false);
     private List<VirtualMachineEntry> _vms = new();
-    private readonly HashSet<string> _revealedIds = new();
-    private string _searchText = string.Empty;
-    private bool _onlyFavorite;
-    private VirtualMachineEntry? _editingVm;
-    private bool _isNew;
     private string? _toast;
     private string? _error;
-
-    private List<VirtualMachineEntry> FilteredVms => _vms.Where(v =>
-    {
-        if (_onlyFavorite && !v.IsFavorite) return false;
-        if (string.IsNullOrWhiteSpace(_searchText)) return true;
-        string q = _searchText.Trim();
-        return (v.Ip?.Contains(q, StringComparison.OrdinalIgnoreCase) ?? false)
-            || (v.MachineName?.Contains(q, StringComparison.OrdinalIgnoreCase) ?? false)
-            || (v.Tester?.Contains(q, StringComparison.OrdinalIgnoreCase) ?? false)
-            || (v.Tns?.Contains(q, StringComparison.OrdinalIgnoreCase) ?? false)
-            || (v.DatabaseName?.Contains(q, StringComparison.OrdinalIgnoreCase) ?? false)
-            || (v.Notes?.Contains(q, StringComparison.OrdinalIgnoreCase) ?? false);
-    }).ToList();
 
     protected override async Task OnInitializedAsync()
     {
         _user = await UserContext.GetCurrentUserAsync();
-        LoadData();
-    }
+        var uri = Nav.ToAbsoluteUri(Nav.Uri);
+        var query = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(uri.Query);
+        if (query.TryGetValue("toast", out var t)) _toast = t.ToString();
 
-    private void LoadData()
-    {
-        _error = null;
         try { _vms = VmRepo.GetAll(); }
         catch (Exception ex) { _error = ex.Message; }
-    }
-
-    private void ToggleReveal(string id)
-    {
-        if (!_user.EffectiveCanViewSecrets) return;
-        if (!_revealedIds.Remove(id)) _revealedIds.Add(id);
-    }
-
-    private async Task CopyTextAsync(string text)
-    {
-        if (!_user.EffectiveCanViewSecrets) return;
-        await JS.InvokeVoidAsync("wmCopyText", text ?? string.Empty);
-        _toast = "Đã copy vào clipboard.";
-    }
-
-    private void OpenAddModal()
-    {
-        if (!_user.CanEdit) return;
-        _isNew = true;
-        _editingVm = new VirtualMachineEntry { Id = Guid.NewGuid().ToString(), ExpirationDate = "Vô hạn" };
-    }
-
-    private void OpenEditModal(VirtualMachineEntry vm)
-    {
-        if (!_user.CanEdit) return;
-        _isNew = false;
-        _editingVm = vm.Clone();
-    }
-
-    private void CloseModal() => _editingVm = null;
-
-    private async Task SaveVmAsync()
-    {
-        if (!_user.CanEdit || _editingVm == null) return;
-        try
-        {
-            int sortOrder = _isNew ? _vms.Count : Math.Max(0, _vms.FindIndex(v => v.Id == _editingVm.Id));
-            VmRepo.Upsert(_editingVm, sortOrder);
-            await AuthService.LogAuditAsync(_user.MemberId, _user.Username, _isNew ? "Create" : "Update", "VM", _editingVm.Id, $"{(_isNew ? "Thêm" : "Cập nhật")} VM {_editingVm.MachineName} ({_editingVm.Ip})");
-            _editingVm = null;
-            _toast = "Đã lưu thông tin máy ảo.";
-            LoadData();
-        }
-        catch (Exception ex) { _error = ex.Message; }
-    }
-
-    private async Task ToggleFavoriteAsync(VirtualMachineEntry vm)
-    {
-        if (!_user.CanEdit) return;
-        vm.IsFavorite = !vm.IsFavorite;
-        int idx = Math.Max(0, _vms.FindIndex(v => v.Id == vm.Id));
-        VmRepo.Upsert(vm, idx);
-        await AuthService.LogAuditAsync(_user.MemberId, _user.Username, "Update", "VM", vm.Id, $"Đổi trạng thái Yêu thích VM {vm.MachineName}: {vm.IsFavorite}");
-    }
-
-    private async Task DeleteVmAsync(VirtualMachineEntry vm)
-    {
-        if (!_user.CanEdit) return;
-        VmRepo.Delete(vm.Id);
-        await AuthService.LogAuditAsync(_user.MemberId, _user.Username, "Delete", "VM", vm.Id, $"Xóa VM {vm.MachineName} ({vm.Ip})");
-        _toast = $"Đã xóa máy ảo {vm.MachineName}.";
-        LoadData();
     }
 }

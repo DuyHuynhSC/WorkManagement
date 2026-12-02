@@ -1,9 +1,7 @@
 @page "/database-settings"
 @attribute [Authorize(Roles = "Admin")]
-@using WorkManagement.Helpers
 @inject DatabaseConnectionConfigService DbConfigService
-@inject MemberAuthService AuthService
-@inject UserContextService UserContext
+@inject NavigationManager Nav
 
 <div class="page-header">
     <div>
@@ -18,44 +16,45 @@
 }
 
 <div class="card">
-    <div class="form-grid">
-        <div class="form-field">
-            <label>Loại Database (Provider)</label>
-            <select class="select" @bind="_config.Provider">
-                <option value="@DatabaseProviderType.Sqlite">SQLite (File cục bộ)</option>
-                <option value="@DatabaseProviderType.Oracle">Oracle Database</option>
-                <option value="@DatabaseProviderType.SqlServer">SQL Server</option>
-            </select>
-        </div>
+    <form method="post" action="/api/database/action">
+        <div class="form-grid">
+            <div class="form-field">
+                <label>Loại Database (Provider)</label>
+                <select class="select" name="Provider" value="@_config.Provider.ToString()">
+                    <option value="Sqlite" selected="@(_config.Provider == DatabaseProviderType.Sqlite)">SQLite (File cục bộ)</option>
+                    <option value="Oracle" selected="@(_config.Provider == DatabaseProviderType.Oracle)">Oracle Database</option>
+                    <option value="SqlServer" selected="@(_config.Provider == DatabaseProviderType.SqlServer)">SQL Server</option>
+                </select>
+            </div>
 
-        @if (_config.Provider == DatabaseProviderType.Sqlite)
-        {
             <div class="form-field" style="grid-column: span 2;">
                 <label>Đường dẫn file SQLite (.db)</label>
-                <input class="input" @bind="_config.SqliteFilePath" />
+                <input class="input" name="SqliteFilePath" value="@_config.SqliteFilePath" />
             </div>
-        }
-        else
-        {
-            <div class="form-field"><label>Host / IP</label><input class="input" @bind="_config.Host" /></div>
-            <div class="form-field"><label>Port</label><input class="input" type="number" @bind="_config.Port" /></div>
-            <div class="form-field"><label>Service Name / SID / Database</label><input class="input" @bind="_config.DatabaseName" /></div>
-            <div class="form-field"><label>Username</label><input class="input" @bind="_config.Username" /></div>
-            <div class="form-field"><label>Password</label><input class="input" type="password" @bind="_config.Password" /></div>
-            <div class="form-field"><label>Schema (tùy chọn)</label><input class="input" @bind="_config.Schema" /></div>
-        }
 
-        <div class="form-field" style="grid-column: span 2;">
-            <label>Shared Encryption Master Key (AES-256-GCM)</label>
-            <input class="input" @bind="_config.SharedEncryptionMasterKey" placeholder="Cùng Master Key với WPF App" />
+            <div class="form-field"><label>Host / IP</label><input class="input" name="Host" value="@_config.Host" /></div>
+            <div class="form-field"><label>Port</label><input class="input" type="number" name="Port" value="@_config.Port" /></div>
+            <div class="form-field"><label>Service Name / SID / Database</label><input class="input" name="DatabaseName" value="@_config.DatabaseName" /></div>
+            <div class="form-field"><label>Username</label><input class="input" name="Username" value="@_config.Username" /></div>
+            <div class="form-field"><label>Password (để trống nếu giữ nguyên)</label><input class="input" type="password" name="Password" /></div>
+            <div class="form-field"><label>Schema (tùy chọn)</label><input class="input" name="Schema" value="@_config.Schema" /></div>
+
+            <div class="form-field" style="grid-column: span 2;">
+                <label>Shared Encryption Master Key (AES-256-GCM)</label>
+                <input class="input" name="SharedEncryptionMasterKey" value="@_config.SharedEncryptionMasterKey" placeholder="Cùng Master Key với WPF App" />
+            </div>
         </div>
-    </div>
 
-    <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:16px;">
-        <button class="btn" @onclick="TestConnectionAsync">🔌 Kiểm Tra Kết Nối</button>
-        <button class="btn" @onclick="InitSchemaAsync">🧱 Khởi Tạo Bảng (Init Schema)</button>
-        <button class="btn btn-primary" @onclick="SaveConfigAsync">💾 Lưu Cấu Hình</button>
-    </div>
+        <label style="display:flex; align-items:center; gap:8px; margin-top:12px;">
+            <input type="checkbox" name="OracleUseSid" checked="@_config.OracleUseSid" /> Kết nối Oracle bằng SID (mặc định dùng Service Name)
+        </label>
+
+        <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:16px;">
+            <button type="submit" name="Action" value="test" class="btn">🔌 Kiểm Tra Kết Nối</button>
+            <button type="submit" name="Action" value="init" class="btn">🧱 Khởi Tạo Bảng (Init Schema)</button>
+            <button type="submit" name="Action" value="save" class="btn btn-primary">💾 Lưu Cấu Hình</button>
+        </div>
+    </form>
 </div>
 
 @code {
@@ -66,45 +65,9 @@
     protected override void OnInitialized()
     {
         _config = DbConfigService.Load();
-    }
-
-    private async Task TestConnectionAsync()
-    {
-        var (ok, msg, version) = await DatabaseProviderFactory.TestConnectionAsync(_config);
-        _statusOk = ok;
-        _statusMsg = ok && !string.IsNullOrWhiteSpace(version) ? $"{msg} ({version})" : msg;
-    }
-
-    private async Task InitSchemaAsync()
-    {
-        try
-        {
-            await using (var conn = await DatabaseProviderFactory.OpenConnectionAsync(_config, ensureSchema: true)) { }
-            await new MemberAuthService(_config).EnsureDefaultAdminAsync();
-            _statusOk = true;
-            _statusMsg = $"Đã khởi tạo schema & tài khoản admin mặc định trên {_config.GetDisplaySummary()}.";
-        }
-        catch (Exception ex)
-        {
-            _statusOk = false;
-            _statusMsg = $"Lỗi khởi tạo schema: {ex.Message}";
-        }
-    }
-
-    private async Task SaveConfigAsync()
-    {
-        try
-        {
-            DbConfigService.Save(_config);
-            var user = await UserContext.GetCurrentUserAsync();
-            await AuthService.LogAuditAsync(user.MemberId, user.Username, "ConfigChange", "DatabaseConfig", "db", $"Đổi cấu hình DB sang {_config.GetDisplaySummary()}");
-            _statusOk = true;
-            _statusMsg = $"Đã lưu cấu hình: {_config.GetDisplaySummary()}.";
-        }
-        catch (Exception ex)
-        {
-            _statusOk = false;
-            _statusMsg = $"Không thể lưu cấu hình: {ex.Message}";
-        }
+        var uri = Nav.ToAbsoluteUri(Nav.Uri);
+        var query = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(uri.Query);
+        if (query.TryGetValue("msg", out var m)) _statusMsg = m.ToString();
+        if (query.TryGetValue("ok", out var ok)) _statusOk = ok.ToString() == "1";
     }
 }
