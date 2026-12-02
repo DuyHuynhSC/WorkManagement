@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using Microsoft.Data.Sqlite;
+using WorkManagement.Data;
 using WorkManagement.Helpers;
 using WorkManagement.Models;
 
@@ -13,6 +14,8 @@ namespace WorkManagement.Services;
 public class VmManagerService
 {
     private readonly string _dbPath;
+    private readonly bool _useCustomStorage;
+    private readonly DatabaseConnectionConfigService _dbConfigService = new();
     private readonly string? _legacyJsonPath;
     private readonly JsonSerializerOptions _jsonOptions;
 
@@ -26,6 +29,7 @@ public class VmManagerService
 
         if (!string.IsNullOrWhiteSpace(customStoragePath))
         {
+            _useCustomStorage = true;
             _dbPath = customStoragePath;
             _legacyJsonPath = customStoragePath;
         }
@@ -74,8 +78,29 @@ public class VmManagerService
         catch { }
     }
 
+    private bool TryGetExternalRepository(out VmRepository? repo)
+    {
+        if (!_useCustomStorage)
+        {
+            var dbConfig = _dbConfigService.Load();
+            if (dbConfig.Provider != DatabaseProviderType.Sqlite)
+            {
+                repo = new VmRepository(dbConfig);
+                return true;
+            }
+        }
+
+        repo = null;
+        return false;
+    }
+
     public List<VirtualMachineEntry> LoadAll()
     {
+        if (TryGetExternalRepository(out var repo) && repo != null)
+        {
+            return repo.GetAll();
+        }
+
         TryMigrateLegacyJsonIfNeeded();
 
         var list = new List<VirtualMachineEntry>();
@@ -137,10 +162,48 @@ public class VmManagerService
         SaveAll(new List<VirtualMachineEntry>());
     }
 
+    public void Upsert(VirtualMachineEntry vm, int sortOrder = 0)
+    {
+        if (TryGetExternalRepository(out var repo) && repo != null)
+        {
+            repo.Upsert(vm, sortOrder);
+            return;
+        }
+
+        var localRepo = new VmRepository(new DatabaseConnectionConfig
+        {
+            Provider = DatabaseProviderType.Sqlite,
+            SqliteFilePath = _dbPath
+        });
+        localRepo.Upsert(vm, sortOrder);
+    }
+
+    public void Delete(string vmId)
+    {
+        if (TryGetExternalRepository(out var repo) && repo != null)
+        {
+            repo.Delete(vmId);
+            return;
+        }
+
+        var localRepo = new VmRepository(new DatabaseConnectionConfig
+        {
+            Provider = DatabaseProviderType.Sqlite,
+            SqliteFilePath = _dbPath
+        });
+        localRepo.Delete(vmId);
+    }
+
     public void SaveAll(IEnumerable<VirtualMachineEntry> list)
     {
         try
         {
+            if (TryGetExternalRepository(out var repo) && repo != null)
+            {
+                repo.SyncAll(list);
+                return;
+            }
+
             string? dir = Path.GetDirectoryName(_dbPath);
             if (!string.IsNullOrEmpty(dir) && !Directory.Exists(dir))
             {

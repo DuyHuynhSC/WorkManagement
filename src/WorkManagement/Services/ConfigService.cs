@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 using Microsoft.Data.Sqlite;
+using WorkManagement.Data;
 using WorkManagement.Helpers;
 using WorkManagement.Models;
 
@@ -12,6 +13,7 @@ namespace WorkManagement.Services;
 public class ConfigService
 {
     private readonly string? _customFilePath;
+    private readonly DatabaseConnectionConfigService _dbConfigService = new();
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -25,6 +27,9 @@ public class ConfigService
     {
         _customFilePath = customFilePath;
     }
+
+    private bool ShouldUseCustomSqlite(string? filePath) =>
+        !string.IsNullOrWhiteSpace(_customFilePath) || !string.IsNullOrWhiteSpace(filePath);
 
     private (string DbPath, string? LegacyJsonPath) ResolveTargetPaths(string? filePath)
     {
@@ -45,6 +50,26 @@ public class ConfigService
 
     public FtpSettings Load(string? filePath = null)
     {
+        if (!ShouldUseCustomSqlite(filePath))
+        {
+            var dbConfig = _dbConfigService.Load();
+            if (dbConfig.Provider != DatabaseProviderType.Sqlite)
+            {
+                var repo = new SettingsRepository(dbConfig);
+                if (!repo.HasAppSettings())
+                {
+                    var def = new FtpSettings();
+                    EnsureProfilesInitialized(def);
+                    repo.Save(def);
+                    return def;
+                }
+
+                var loaded = repo.Load();
+                EnsureProfilesInitialized(loaded);
+                return loaded;
+            }
+        }
+
         var (dbPath, legacyJsonPath) = ResolveTargetPaths(filePath);
 
         // 1. Nếu chỉ định đường dẫn trực tiếp tới một file JSON legacy (hoặc file mặc định chưa có DB nhưng có config.json cũ)
@@ -102,6 +127,22 @@ public class ConfigService
 
     public void Save(FtpSettings settings, string? filePath = null)
     {
+        UpsertProfile(settings, settings.SelectedProfileName);
+        SyncEmailSettingsAcrossAllProfiles(settings);
+        SyncFolderSettingsAcrossAllProfiles(settings);
+        NormalizeThemeSettings(settings);
+
+        if (!ShouldUseCustomSqlite(filePath))
+        {
+            var dbConfig = _dbConfigService.Load();
+            if (dbConfig.Provider != DatabaseProviderType.Sqlite)
+            {
+                var repo = new SettingsRepository(dbConfig);
+                repo.Save(settings);
+                return;
+            }
+        }
+
         string targetDbPath = string.IsNullOrWhiteSpace(filePath) ? DefaultConfigPath : filePath;
         string? dir = Path.GetDirectoryName(targetDbPath);
         if (!string.IsNullOrEmpty(dir) && !Directory.Exists(dir))
@@ -114,11 +155,6 @@ public class ConfigService
         {
             SqliteDatabaseHelper.BackupLegacyJsonFile(targetDbPath);
         }
-
-        UpsertProfile(settings, settings.SelectedProfileName);
-        SyncEmailSettingsAcrossAllProfiles(settings);
-        SyncFolderSettingsAcrossAllProfiles(settings);
-        NormalizeThemeSettings(settings);
 
         SaveToSqlite(settings, targetDbPath);
     }

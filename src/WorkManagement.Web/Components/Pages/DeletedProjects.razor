@@ -1,0 +1,103 @@
+@page "/deleted-projects"
+@attribute [Authorize]
+@inject ProjectRepository ProjectRepo
+@inject MemberAuthService AuthService
+@inject UserContextService UserContext
+
+<div class="page-header">
+    <div>
+        <h2>Dự Án Đã Xóa (Thùng Rác)</h2>
+        <p>Tra cứu, khôi phục hoặc xóa vĩnh viễn các dự án đã chuyển vào thùng rác</p>
+    </div>
+</div>
+
+@if (!string.IsNullOrEmpty(_toast))
+{
+    <div class="alert alert-success">@_toast</div>
+}
+
+<div class="card">
+    <div class="toolbar">
+        <input class="input" style="min-width:260px;" placeholder="Tìm kiếm dự án đã xóa..."
+               @bind="_searchText" @bind:event="oninput" />
+        <span style="margin-left:auto; color:var(--text-secondary); font-size:12.5px;">
+            Tổng: <strong>@Filtered.Count</strong> dự án
+        </span>
+    </div>
+
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>No</th>
+                    <th>Tên Dự Án</th>
+                    <th>Host / Service</th>
+                    <th>DB Users</th>
+                    <th>Người Phụ Trách</th>
+                    @if (_user.CanEdit)
+                    {
+                        <th>Thao Tác</th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var p in Filtered)
+                {
+                    <tr>
+                        <td>@p.No</td>
+                        <td><strong>@p.ProjectName</strong></td>
+                        <td><code>@p.HostServer:@p.Port / @p.ServiceName</code></td>
+                        <td><code>@p.DbUsers</code></td>
+                        <td>@p.PersonInCharge</td>
+                        @if (_user.CanEdit)
+                        {
+                            <td style="white-space:nowrap;">
+                                <button class="btn btn-sm btn-success" @onclick="() => RestoreAsync(p)">♻️ Khôi phục</button>
+                                <button class="btn btn-sm btn-danger" @onclick="() => PermanentDeleteAsync(p)">🗑️ Xóa vĩnh viễn</button>
+                            </td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@code {
+    private CurrentWebUser _user = new("", "", "", MemberRole.ReadOnly, false);
+    private List<ProjectEntry> _deleted = new();
+    private string _searchText = string.Empty;
+    private string? _toast;
+
+    private List<ProjectEntry> Filtered => _deleted.Where(p =>
+        string.IsNullOrWhiteSpace(_searchText) ||
+        (p.ProjectName?.Contains(_searchText.Trim(), StringComparison.OrdinalIgnoreCase) ?? false) ||
+        (p.DbUsers?.Contains(_searchText.Trim(), StringComparison.OrdinalIgnoreCase) ?? false)
+    ).ToList();
+
+    protected override async Task OnInitializedAsync()
+    {
+        _user = await UserContext.GetCurrentUserAsync();
+        LoadData();
+    }
+
+    private void LoadData() => _deleted = ProjectRepo.GetAll(isDeleted: true);
+
+    private async Task RestoreAsync(ProjectEntry p)
+    {
+        if (!_user.CanEdit) return;
+        ProjectRepo.RestoreProjects(new[] { p });
+        await AuthService.LogAuditAsync(_user.MemberId, _user.Username, "Restore", "Project", p.Id, $"Khôi phục dự án {p.ProjectName}");
+        _toast = $"Đã khôi phục dự án '{p.ProjectName}'.";
+        LoadData();
+    }
+
+    private async Task PermanentDeleteAsync(ProjectEntry p)
+    {
+        if (!_user.CanEdit) return;
+        ProjectRepo.Delete(p.Id, isDeleted: true);
+        await AuthService.LogAuditAsync(_user.MemberId, _user.Username, "Delete", "Project", p.Id, $"Xóa vĩnh viễn dự án {p.ProjectName}");
+        _toast = $"Đã xóa vĩnh viễn dự án '{p.ProjectName}'.";
+        LoadData();
+    }
+}

@@ -100,6 +100,10 @@ public partial class MainWindow : Window
         BackupFolderConfigViewControl.Initialize(_configService, _logger);
         BackupFolderConfigViewControl.SettingsSaved += BackupFolderConfigViewControl_SettingsSaved;
 
+        DatabaseConfigViewControl.Initialize(_logger);
+        DatabaseConfigViewControl.DatabaseConfigSaved += DatabaseConfigViewControl_SettingsSaved;
+        UpdateDbProviderBadge();
+
         DeletedProjectManagerControl.ProjectsRestored += (_, _) =>
         {
             ProjectManagerControl.LoadData();
@@ -224,6 +228,30 @@ public partial class MainWindow : Window
         _logger.SetLogDirectory(folderSettings.LogFolderPath);
         DashboardViewControl.LoadDashboard();
         _logger.Info($"Đã cập nhật cấu hình thư mục sao lưu và nhật ký vào hệ thống.");
+    }
+
+    private void UpdateDbProviderBadge()
+    {
+        try
+        {
+            var dbCfg = new WorkManagement.Data.DatabaseConnectionConfigService().Load();
+            if (TxtDbProviderBadge != null)
+            {
+                TxtDbProviderBadge.Text = $"DB: {dbCfg.GetDisplaySummary()}";
+            }
+        }
+        catch { }
+    }
+
+    private void DatabaseConfigViewControl_SettingsSaved(object? sender, DatabaseConnectionConfig e)
+    {
+        UpdateDbProviderBadge();
+        _currentSettings = _configService.Load();
+        RefreshProfileComboBox(_currentSettings.SelectedProfileName);
+        DashboardViewControl?.LoadDashboard();
+        VmManagerControl?.LoadData();
+        ProjectManagerControl?.LoadData();
+        DeletedProjectManagerControl?.LoadData();
     }
 
     public void SetDarkTheme(bool isDark) =>
@@ -1426,7 +1454,8 @@ public partial class MainWindow : Window
         FtpConfig,
         EmailConfig,
         AiConfig,
-        BackupFolderConfig
+        BackupFolderConfig,
+        DatabaseConfig
     }
 
     private void NavBtnDashboard_Click(object sender, RoutedEventArgs e)
@@ -1459,6 +1488,11 @@ public partial class MainWindow : Window
         SwitchToView(AppNavView.TaskScheduler);
     }
 
+    private void BtnDatabaseSettings_Click(object sender, RoutedEventArgs e)
+    {
+        SwitchToView(AppNavView.DatabaseConfig);
+    }
+
     private void SwitchToView(AppNavView targetView)
     {
         if (ViewContainerDashboard != null)
@@ -1475,6 +1509,8 @@ public partial class MainWindow : Window
             ViewContainerAiConfig.Visibility = targetView == AppNavView.AiConfig ? Visibility.Visible : Visibility.Collapsed;
         if (ViewContainerBackupFolderConfig != null)
             ViewContainerBackupFolderConfig.Visibility = targetView == AppNavView.BackupFolderConfig ? Visibility.Visible : Visibility.Collapsed;
+        if (ViewContainerDatabaseConfig != null)
+            ViewContainerDatabaseConfig.Visibility = targetView == AppNavView.DatabaseConfig ? Visibility.Visible : Visibility.Collapsed;
 
         if (NavBtnDashboard != null)
             NavBtnDashboard.Style = (Style)FindResource(targetView == AppNavView.Dashboard ? "AppNavButtonActiveStyle" : "AppNavButtonInactiveStyle");
@@ -1489,6 +1525,8 @@ public partial class MainWindow : Window
             BtnAiSettings.Style = (Style)FindResource(targetView == AppNavView.AiConfig ? "AppNavButtonActiveStyle" : "AppNavButtonInactiveStyle");
         if (BtnBackupFolderSettings != null)
             BtnBackupFolderSettings.Style = (Style)FindResource(targetView == AppNavView.BackupFolderConfig ? "AppNavButtonActiveStyle" : "AppNavButtonInactiveStyle");
+        if (BtnDatabaseSettings != null)
+            BtnDatabaseSettings.Style = (Style)FindResource(targetView == AppNavView.DatabaseConfig ? "AppNavButtonActiveStyle" : "AppNavButtonInactiveStyle");
 
         switch (targetView)
         {
@@ -1561,6 +1599,13 @@ public partial class MainWindow : Window
                 TxtCurrentPageSub.Text = "Thiết lập thống nhất đường dẫn thư mục log, backup mã nguồn dự án và backup khi xóa FTP";
                 IconCurrentPage.Kind = MaterialDesignThemes.Wpf.PackIconKind.FolderCogOutline;
                 BackupFolderConfigViewControl?.LoadSettings();
+                break;
+
+            case AppNavView.DatabaseConfig:
+                TxtCurrentPageTitle.Text = "Cấu Hình Kết Nối Database (Multi-Database)";
+                TxtCurrentPageSub.Text = "Chuyển đổi giữa SQLite, Oracle và SQL Server; khởi tạo schema và migrate dữ liệu";
+                IconCurrentPage.Kind = MaterialDesignThemes.Wpf.PackIconKind.DatabaseCogOutline;
+                DatabaseConfigViewControl?.LoadSettings();
                 break;
         }
     }
@@ -1833,6 +1878,15 @@ public partial class MainWindow : Window
                 IconKind = PackIconKind.FolderCogOutline,
                 SearchKeywords = "backup folder thu muc log nhat ky source ftp du an sao luu",
                 ExecuteAction = () => NavigateAndRestore(AppNavView.BackupFolderConfig)
+            },
+            new()
+            {
+                Title = "Cấu Hình Kết Nối Database (Oracle, SQLite, SQL Server)",
+                Subtitle = "Chuyển đổi cơ sở dữ liệu, khởi tạo bảng và migrate dữ liệu từ SQLite",
+                CategoryBadge = "CẤU HÌNH",
+                IconKind = PackIconKind.DatabaseCogOutline,
+                SearchKeywords = "database oracle sqlite sqlserver db ket noi migrate",
+                ExecuteAction = () => NavigateAndRestore(AppNavView.DatabaseConfig)
             },
             new()
             {

@@ -1,0 +1,260 @@
+@page "/"
+@attribute [Authorize]
+@using System.Globalization
+@inject VmRepository VmRepo
+@inject ProjectRepository ProjectRepo
+@inject MemberAuthService AuthService
+
+<div class="page-header">
+    <div>
+        <h2>Dashboard Quản Lý Hệ Thống</h2>
+        <p>Tổng quan hạ tầng Máy ảo, Dự án Oracle, cảnh báo hết hạn và hoạt động thành viên</p>
+    </div>
+    <button class="btn" @onclick="LoadDataAsync">🔄 Làm mới</button>
+</div>
+
+@if (!string.IsNullOrEmpty(_error))
+{
+    <div class="alert alert-danger">@_error</div>
+}
+
+<div class="kpi-grid">
+    <div class="kpi-card">
+        <div class="kpi-label">Tổng Máy Ảo (VMs)</div>
+        <div class="kpi-value">@_vms.Count</div>
+        <div class="kpi-sub">⭐ @_vms.Count(v => v.IsFavorite) máy yêu thích</div>
+    </div>
+
+    <div class="kpi-card @(_expiringVms.Count > 0 ? "warning" : "success")">
+        <div class="kpi-label">VM Sắp / Đã Hết Hạn (≤ 14 ngày)</div>
+        <div class="kpi-value">@_expiringVms.Count</div>
+        <div class="kpi-sub">@(_expiringVms.Count > 0 ? "Cần gia hạn hoặc thu hồi" : "Tất cả còn hạn")</div>
+    </div>
+
+    <div class="kpi-card info">
+        <div class="kpi-label">Dự Án Đang Hoạt Động</div>
+        <div class="kpi-value">@_projects.Count</div>
+        <div class="kpi-sub">@_distinctDbHosts Oracle DB Server | 🗑️ @_deletedProjectsCount đã xóa</div>
+    </div>
+
+    <div class="kpi-card success">
+        <div class="kpi-label">Thành Viên Hệ Thống</div>
+        <div class="kpi-value">@_members.Count</div>
+        <div class="kpi-sub">Admin: @_members.Count(m => m.Role == MemberRole.Admin) | Editor: @_members.Count(m => m.Role == MemberRole.Editor) | ReadOnly: @_members.Count(m => m.Role == MemberRole.ReadOnly)</div>
+    </div>
+</div>
+
+<div class="grid-2">
+    <div class="card">
+        <h3 style="margin-top:0;">Dự Án Theo Người Phụ Trách</h3>
+        @if (_projectsByPic.Count == 0)
+        {
+            <p style="color:var(--text-secondary);">Chưa có dữ liệu dự án.</p>
+        }
+        else
+        {
+            @foreach (var item in _projectsByPic)
+            {
+                int pct = _projects.Count > 0 ? (int)Math.Round(item.Count * 100.0 / _projects.Count) : 0;
+                <div class="bar-row">
+                    <div class="bar-label">
+                        <span>@item.Label</span>
+                        <strong>@item.Count (@pct%)</strong>
+                    </div>
+                    <div class="bar-track">
+                        <div class="bar-fill" style="width:@(pct)%;"></div>
+                    </div>
+                </div>
+            }
+        }
+    </div>
+
+    <div class="card">
+        <h3 style="margin-top:0;">Máy Ảo Theo Hệ Điều Hành (OS)</h3>
+        @if (_vmsByOs.Count == 0)
+        {
+            <p style="color:var(--text-secondary);">Chưa có dữ liệu máy ảo.</p>
+        }
+        else
+        {
+            @foreach (var item in _vmsByOs)
+            {
+                int pct = _vms.Count > 0 ? (int)Math.Round(item.Count * 100.0 / _vms.Count) : 0;
+                <div class="bar-row">
+                    <div class="bar-label">
+                        <span>@item.Label</span>
+                        <strong>@item.Count (@pct%)</strong>
+                    </div>
+                    <div class="bar-track">
+                        <div class="bar-fill" style="width:@(pct)%; background:var(--info);"></div>
+                    </div>
+                </div>
+            }
+        }
+    </div>
+</div>
+
+<div class="grid-2">
+    <div class="card">
+        <h3 style="margin-top:0;">⚠️ Cảnh Báo VM Sắp / Đã Hết Hạn</h3>
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>IP</th>
+                        <th>Tên Máy</th>
+                        <th>Tester</th>
+                        <th>Hạn Dùng</th>
+                        <th>Trạng Thái</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (_expiringVms.Count == 0)
+                    {
+                        <tr><td colspan="5" style="color:var(--text-secondary);">Không có máy ảo nào sắp hết hạn.</td></tr>
+                    }
+                    else
+                    {
+                        @foreach (var row in _expiringVms.Take(10))
+                        {
+                            <tr>
+                                <td><code>@row.Ip</code></td>
+                                <td>@row.MachineName</td>
+                                <td>@row.Tester</td>
+                                <td>@row.ExpirationDate</td>
+                                <td>
+                                    <span class="badge @(row.DaysRemaining < 0 ? "badge-danger" : "badge-warning")">
+                                        @row.StatusText
+                                    </span>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="card">
+        <h3 style="margin-top:0;">📜 Hoạt Động Gần Đây (Audit Log)</h3>
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Thời Gian</th>
+                        <th>User</th>
+                        <th>Hành Động</th>
+                        <th>Chi Tiết</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (_recentLogs.Count == 0)
+                    {
+                        <tr><td colspan="4" style="color:var(--text-secondary);">Chưa có nhật ký hoạt động.</td></tr>
+                    }
+                    else
+                    {
+                        @foreach (var log in _recentLogs)
+                        {
+                            <tr>
+                                <td style="white-space:nowrap;">@log.CreatedAt.ToLocalTime().ToString("dd/MM HH:mm")</td>
+                                <td><strong>@log.Username</strong></td>
+                                <td><span class="badge badge-editor">@log.Action</span></td>
+                                <td>@log.Summary</td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@code {
+    private List<VirtualMachineEntry> _vms = new();
+    private List<ProjectEntry> _projects = new();
+    private int _deletedProjectsCount;
+    private int _distinctDbHosts;
+    private List<MemberAccount> _members = new();
+    private List<AuditLogEntry> _recentLogs = new();
+    private List<ExpiringVmRow> _expiringVms = new();
+    private List<ChartGroupItem> _projectsByPic = new();
+    private List<ChartGroupItem> _vmsByOs = new();
+    private string? _error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadDataAsync();
+    }
+
+    private async Task LoadDataAsync()
+    {
+        _error = null;
+        try
+        {
+            _vms = VmRepo.GetAll();
+            _projects = ProjectRepo.GetAll(isDeleted: false);
+            _deletedProjectsCount = ProjectRepo.GetAll(isDeleted: true).Count;
+            _members = await AuthService.GetAllMembersAsync();
+            _recentLogs = await AuthService.GetRecentAuditLogsAsync(10);
+
+            _distinctDbHosts = _projects
+                .Select(p => p.HostServer?.Trim())
+                .Where(h => !string.IsNullOrEmpty(h))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .Count();
+
+            _expiringVms = BuildExpiringVms(_vms);
+
+            _projectsByPic = _projects
+                .GroupBy(p => string.IsNullOrWhiteSpace(p.PersonInCharge) ? "(Chưa phân công)" : p.PersonInCharge.Trim())
+                .Select(g => new ChartGroupItem(g.Key, g.Count()))
+                .OrderByDescending(x => x.Count)
+                .Take(8)
+                .ToList();
+
+            _vmsByOs = _vms
+                .GroupBy(v => string.IsNullOrWhiteSpace(v.Os) ? "(Không rõ)" : v.Os.Trim())
+                .Select(g => new ChartGroupItem(g.Key, g.Count()))
+                .OrderByDescending(x => x.Count)
+                .Take(8)
+                .ToList();
+        }
+        catch (Exception ex)
+        {
+            _error = $"Không thể tải dữ liệu từ Database: {ex.Message}";
+        }
+    }
+
+    private static List<ExpiringVmRow> BuildExpiringVms(List<VirtualMachineEntry> vms)
+    {
+        var result = new List<ExpiringVmRow>();
+        var today = DateTime.Today;
+        string[] formats = { "dd/MM/yyyy", "d/M/yyyy", "yyyy-MM-dd", "dd-MM-yyyy" };
+
+        foreach (var vm in vms)
+        {
+            if (string.IsNullOrWhiteSpace(vm.ExpirationDate) ||
+                vm.ExpirationDate.Contains("Vô hạn", StringComparison.OrdinalIgnoreCase))
+                continue;
+
+            if (DateTime.TryParseExact(vm.ExpirationDate.Trim(), formats, CultureInfo.InvariantCulture, DateTimeStyles.None, out var expDate) ||
+                DateTime.TryParse(vm.ExpirationDate.Trim(), out expDate))
+            {
+                int days = (expDate.Date - today).Days;
+                if (days <= 14)
+                {
+                    string status = days < 0
+                        ? $"Quá hạn {Math.Abs(days)} ngày"
+                        : (days == 0 ? "Hết hạn hôm nay" : $"Còn {days} ngày");
+                    result.Add(new ExpiringVmRow(vm.Ip, vm.MachineName, vm.Tester, vm.ExpirationDate, status, days));
+                }
+            }
+        }
+
+        return result.OrderBy(x => x.DaysRemaining).ToList();
+    }
+
+    private record ExpiringVmRow(string Ip, string MachineName, string Tester, string ExpirationDate, string StatusText, int DaysRemaining);
+    private record ChartGroupItem(string Label, int Count);
+}

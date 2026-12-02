@@ -1,0 +1,95 @@
+@inherits LayoutComponentBase
+@inject UserContextService UserContext
+@inject DatabaseConnectionConfigService DbConfigService
+@inject IJSRuntime JS
+
+<AuthorizeView>
+    <Authorized>
+        <div class="app-shell">
+            <aside class="sidebar">
+                <div class="sidebar-brand">
+                    <h1>WorkManagement</h1>
+                    <small>Web Hub &amp; RBAC Portal</small>
+                </div>
+
+                <nav class="sidebar-nav">
+                    <div class="nav-section">Quản Lý</div>
+                    <NavLink class="nav-link" href="" Match="NavLinkMatch.All">📊 Dashboard</NavLink>
+                    <NavLink class="nav-link" href="vms">🖥️ Máy Ảo (VMs)</NavLink>
+                    <NavLink class="nav-link" href="projects">📁 Dự Án</NavLink>
+                    <NavLink class="nav-link" href="deleted-projects">🗑️ Dự Án Đã Xóa</NavLink>
+
+                    @if (_user.IsAdmin)
+                    {
+                        <div class="nav-section">Quản Trị (Admin)</div>
+                        <NavLink class="nav-link" href="members">👥 Thành Viên &amp; Quyền</NavLink>
+                        <NavLink class="nav-link" href="audit-logs">📜 Nhật Ký Audit</NavLink>
+                        <NavLink class="nav-link" href="database-settings">🗄️ Cấu Hình Database</NavLink>
+                    }
+                </nav>
+
+                <div class="sidebar-footer">
+                    <div>DB: <strong>@_dbSummary</strong></div>
+                </div>
+            </aside>
+
+            <div class="main-area">
+                <header class="topbar">
+                    <div>
+                        <span class="badge @GetRoleBadgeClass(_user.Role)">
+                            @_user.Role
+                        </span>
+                        @if (!_user.CanEdit)
+                        {
+                            <span style="margin-left:8px; font-size:12px; color:var(--text-secondary);">
+                                (Chế độ chỉ đọc — @(_user.EffectiveCanViewSecrets ? "Được xem mật khẩu" : "Ẩn mật khẩu"))
+                            </span>
+                        }
+                    </div>
+
+                    <div class="topbar-right">
+                        <button type="button" class="btn btn-sm" @onclick="ToggleThemeAsync">🌓 Giao diện</button>
+                        <span><strong>@_user.DisplayName</strong> (@_user.Username)</span>
+                        <form method="post" action="/api/auth/logout" style="margin:0;">
+                            <button type="submit" class="btn btn-sm">Đăng xuất</button>
+                        </form>
+                    </div>
+                </header>
+
+                <main class="page-content">
+                    @Body
+                </main>
+            </div>
+        </div>
+    </Authorized>
+    <NotAuthorized>
+        @Body
+    </NotAuthorized>
+</AuthorizeView>
+
+@code {
+    private CurrentWebUser _user = new("", "", "", MemberRole.ReadOnly, false);
+    private string _dbSummary = "SQLite";
+
+    protected override async Task OnInitializedAsync()
+    {
+        _user = await UserContext.GetCurrentUserAsync();
+        try
+        {
+            _dbSummary = DbConfigService.Load().GetDisplaySummary();
+        }
+        catch { }
+    }
+
+    private async Task ToggleThemeAsync()
+    {
+        await JS.InvokeVoidAsync("wmTheme.toggle");
+    }
+
+    private static string GetRoleBadgeClass(MemberRole role) => role switch
+    {
+        MemberRole.Admin => "badge-admin",
+        MemberRole.Editor => "badge-editor",
+        _ => "badge-readonly"
+    };
+}

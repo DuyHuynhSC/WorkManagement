@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using Microsoft.Data.Sqlite;
+using WorkManagement.Data;
 using WorkManagement.Helpers;
 using WorkManagement.Models;
 
@@ -13,6 +14,8 @@ namespace WorkManagement.Services;
 public class ProjectManagerService
 {
     private readonly string _dbPath;
+    private readonly bool _useCustomStorage;
+    private readonly DatabaseConnectionConfigService _dbConfigService = new();
     private readonly string? _legacyActiveJsonPath;
     private readonly string? _legacyDeletedJsonPath;
     private readonly string? _legacySettingsJsonPath;
@@ -28,6 +31,7 @@ public class ProjectManagerService
 
         if (!string.IsNullOrWhiteSpace(customStoragePath))
         {
+            _useCustomStorage = true;
             _dbPath = customStoragePath;
             string dir = Path.GetDirectoryName(customStoragePath) ?? string.Empty;
             _legacyActiveJsonPath = customStoragePath;
@@ -122,8 +126,29 @@ public class ProjectManagerService
         }
     }
 
+    private bool TryGetExternalRepository(out ProjectRepository? repo)
+    {
+        if (!_useCustomStorage)
+        {
+            var dbConfig = _dbConfigService.Load();
+            if (dbConfig.Provider != DatabaseProviderType.Sqlite)
+            {
+                repo = new ProjectRepository(dbConfig);
+                return true;
+            }
+        }
+
+        repo = null;
+        return false;
+    }
+
     public List<ProjectEntry> LoadAll()
     {
+        if (TryGetExternalRepository(out var repo) && repo != null)
+        {
+            return repo.GetAll(isDeleted: false);
+        }
+
         TryMigrateLegacyJsonIfNeeded();
         return LoadProjectsByState(isDeleted: false);
     }
@@ -132,6 +157,12 @@ public class ProjectManagerService
     {
         try
         {
+            if (TryGetExternalRepository(out var repo) && repo != null)
+            {
+                repo.SyncAll(list, isDeleted: false);
+                return;
+            }
+
             if (File.Exists(_dbPath) && !SqliteDatabaseHelper.IsFileSqliteDatabase(_dbPath))
             {
                 SqliteDatabaseHelper.BackupLegacyJsonFile(_dbPath);
@@ -144,6 +175,38 @@ public class ProjectManagerService
         }
     }
 
+    public void Upsert(ProjectEntry project, bool isDeleted = false, int sortOrder = 0)
+    {
+        if (TryGetExternalRepository(out var repo) && repo != null)
+        {
+            repo.Upsert(project, isDeleted, sortOrder);
+            return;
+        }
+
+        var localRepo = new ProjectRepository(new DatabaseConnectionConfig
+        {
+            Provider = DatabaseProviderType.Sqlite,
+            SqliteFilePath = _dbPath
+        });
+        localRepo.Upsert(project, isDeleted, sortOrder);
+    }
+
+    public void Delete(string projectId, bool isDeleted = false)
+    {
+        if (TryGetExternalRepository(out var repo) && repo != null)
+        {
+            repo.Delete(projectId, isDeleted);
+            return;
+        }
+
+        var localRepo = new ProjectRepository(new DatabaseConnectionConfig
+        {
+            Provider = DatabaseProviderType.Sqlite,
+            SqliteFilePath = _dbPath
+        });
+        localRepo.Delete(projectId, isDeleted);
+    }
+
     public void ClearAll()
     {
         SaveAll(new List<ProjectEntry>());
@@ -153,6 +216,11 @@ public class ProjectManagerService
 
     public List<ProjectEntry> LoadAllDeleted()
     {
+        if (TryGetExternalRepository(out var repo) && repo != null)
+        {
+            return repo.GetAll(isDeleted: true);
+        }
+
         TryMigrateLegacyJsonIfNeeded();
         return LoadProjectsByState(isDeleted: true);
     }
@@ -161,6 +229,12 @@ public class ProjectManagerService
     {
         try
         {
+            if (TryGetExternalRepository(out var repo) && repo != null)
+            {
+                repo.SyncAll(list, isDeleted: true);
+                return;
+            }
+
             if (File.Exists(_dbPath) && !SqliteDatabaseHelper.IsFileSqliteDatabase(_dbPath))
             {
                 SqliteDatabaseHelper.BackupLegacyJsonFile(_dbPath);
@@ -371,6 +445,11 @@ public class ProjectManagerService
 
     public ProjectCleanupSettings LoadSettings()
     {
+        if (TryGetExternalRepository(out var repo) && repo != null)
+        {
+            return repo.LoadCleanupSettings();
+        }
+
         TryMigrateLegacyJsonIfNeeded();
 
         try
@@ -412,6 +491,12 @@ public class ProjectManagerService
 
     public void SaveSettings(ProjectCleanupSettings settings)
     {
+        if (TryGetExternalRepository(out var repo) && repo != null)
+        {
+            repo.SaveCleanupSettings(settings);
+            return;
+        }
+
         try
         {
             string? dir = Path.GetDirectoryName(_dbPath);

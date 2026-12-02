@@ -167,6 +167,17 @@
                                 <TextBlock Text="Cấu Hình Thư Mục" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Button>
+
+                        <!-- CONFIG DATABASE CONNECTION BUTTON -->
+                        <Button x:Name="BtnDatabaseSettings" Style="{StaticResource AppNavButtonInactiveStyle}"
+                                Height="40" Margin="0,0,0,6" HorizontalContentAlignment="Left" Padding="12,0"
+                                Click="BtnDatabaseSettings_Click"
+                                ToolTip="Cấu hình kết nối Database (Oracle, SQLite, SQL Server) &amp; Migrate dữ liệu">
+                            <StackPanel Orientation="Horizontal">
+                                <materialDesign:PackIcon Kind="DatabaseCogOutline" Width="18" Height="18" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                <TextBlock Text="Cấu Hình Database" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
                     </StackPanel>
                 </ScrollViewer>
 
@@ -176,7 +187,7 @@
                         <StackPanel VerticalAlignment="Center">
                             <TextBlock Text="WorkManagement v2.0" FontSize="11" FontWeight="Bold"
                                        Foreground="{DynamicResource AppHeaderForegroundBrush}"/>
-                            <TextBlock Text="Console &amp; GUI Ready" FontSize="10" Opacity="0.7"
+                            <TextBlock x:Name="TxtDbProviderBadge" Text="DB: SQLite" FontSize="10" Opacity="0.8"
                                        Foreground="{DynamicResource AppHeaderForegroundBrush}"/>
                         </StackPanel>
                         <materialDesign:PackIcon Kind="ShieldCheckOutline" Width="20" Height="20" HorizontalAlignment="Right"
@@ -780,6 +791,11 @@
                 <!-- VIEW 8: BACKUP & LOG FOLDER CONFIG -->
                 <Grid x:Name="ViewContainerBackupFolderConfig" Visibility="Collapsed">
                     <views:BackupFolderSettingsView x:Name="BackupFolderConfigViewControl"/>
+                </Grid>
+
+                <!-- VIEW 9: DATABASE CONNECTION CONFIG -->
+                <Grid x:Name="ViewContainerDatabaseConfig" Visibility="Collapsed">
+                    <views:DatabaseSettingsView x:Name="DatabaseConfigViewControl"/>
                 </Grid>
             </Grid>
         </Grid>

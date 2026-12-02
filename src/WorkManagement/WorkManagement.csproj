@@ -28,4 +28,8 @@
     <PackageReference Include="Oracle.ManagedDataAccess.Core" Version="23.26.400" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\WorkManagement.Core\WorkManagement.Core.csproj" />
+  </ItemGroup>
+
 </Project>
