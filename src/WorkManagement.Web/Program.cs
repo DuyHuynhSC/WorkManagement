@@ -1,9 +1,11 @@
+using System.Net;
 using System.Security.Claims;
 using System.Text;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using MiniExcelLibs;
 using WorkManagement.Data;
+using WorkManagement.Helpers;
 using WorkManagement.Models;
 using WorkManagement.Services;
 using WorkManagement.Web.Components;
@@ -71,6 +73,27 @@ app.MapStaticAssets();
 // ==========================================
 // AUTH & DOWNLOAD MINIMAL API ENDPOINTS
 // ==========================================
+static async Task SignInMemberAsync(HttpContext ctx, MemberAccount member, MemberAuthService authService, string method)
+{
+    var claims = new List<Claim>
+    {
+        new(ClaimTypes.NameIdentifier, member.Id),
+        new(ClaimTypes.Name, member.Username),
+        new("DisplayName", member.DisplayName),
+        new(ClaimTypes.Role, member.Role.ToString()),
+        new("CanViewSecrets", member.EffectiveCanViewSecrets ? "true" : "false")
+    };
+
+    var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
+    await ctx.SignInAsync(
+        CookieAuthenticationDefaults.AuthenticationScheme,
+        new ClaimsPrincipal(identity),
+        new AuthenticationProperties { IsPersistent = true });
+
+    string ip = ctx.Connection.RemoteIpAddress?.ToString() ?? string.Empty;
+    await authService.LogAuditAsync(member.Id, member.Username, "Login", "Auth", member.Id, $"Đăng nhập Web qua {method} (Role: {member.Role})", ip);
+}
+
 app.MapPost("/api/auth/login", async (HttpContext ctx, MemberAuthService authService) =>
 {
     var form = await ctx.Request.ReadFormAsync();
@@ -88,24 +111,65 @@ app.MapPost("/api/auth/login", async (HttpContext ctx, MemberAuthService authSer
         return Results.Redirect("/login?error=invalid");
     }
 
-    var claims = new List<Claim>
+    await SignInMemberAsync(ctx, member, authService, "Tài khoản hệ thống");
+    return Results.Redirect(returnUrl);
+}).DisableAntiforgery();
+
+app.MapPost("/api/auth/login-windows", async (HttpContext ctx, MemberAuthService authService) =>
+{
+    var form = await ctx.Request.ReadFormAsync();
+    string username = form["username"].ToString().Trim();
+    string password = form["password"].ToString();
+    string returnUrl = form["returnUrl"].ToString();
+    if (string.IsNullOrWhiteSpace(returnUrl) || !returnUrl.StartsWith('/'))
     {
-        new(ClaimTypes.NameIdentifier, member.Id),
-        new(ClaimTypes.Name, member.Username),
-        new("DisplayName", member.DisplayName),
-        new(ClaimTypes.Role, member.Role.ToString()),
-        new("CanViewSecrets", member.EffectiveCanViewSecrets ? "true" : "false")
-    };
+        returnUrl = "/";
+    }
 
-    var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
-    await ctx.SignInAsync(
-        CookieAuthenticationDefaults.AuthenticationScheme,
-        new ClaimsPrincipal(identity),
-        new AuthenticationProperties { IsPersistent = true });
+    string? verifiedWinUser = WindowsAuthHelper.AuthenticateWindowsAccount(username, password);
+    if (string.IsNullOrWhiteSpace(verifiedWinUser))
+    {
+        return Results.Redirect("/login?error=windows");
+    }
 
-    string ip = ctx.Connection.RemoteIpAddress?.ToString() ?? string.Empty;
-    await authService.LogAuditAsync(member.Id, member.Username, "Login", "Auth", member.Id, $"Đăng nhập Web thành công (Role: {member.Role})", ip);
+    var member = await authService.GetOrCreateWindowsMemberAsync(verifiedWinUser);
+    if (member == null)
+    {
+        return Results.Redirect("/login?error=locked");
+    }
 
+    await SignInMemberAsync(ctx, member, authService, "Tài khoản Windows");
+    return Results.Redirect(returnUrl);
+}).DisableAntiforgery();
+
+app.MapPost("/api/auth/login-windows-current", async (HttpContext ctx, MemberAuthService authService) =>
+{
+    var remoteIp = ctx.Connection.RemoteIpAddress;
+    if (remoteIp == null || !IPAddress.IsLoopback(remoteIp))
+    {
+        return Results.Redirect("/login?error=windows");
+    }
+
+    var form = await ctx.Request.ReadFormAsync();
+    string returnUrl = form["returnUrl"].ToString();
+    if (string.IsNullOrWhiteSpace(returnUrl) || !returnUrl.StartsWith('/'))
+    {
+        returnUrl = "/";
+    }
+
+    string? currentWinUser = WindowsAuthHelper.GetCurrentWindowsUsername();
+    if (string.IsNullOrWhiteSpace(currentWinUser))
+    {
+        return Results.Redirect("/login?error=windows");
+    }
+
+    var member = await authService.GetOrCreateWindowsMemberAsync(currentWinUser);
+    if (member == null)
+    {
+        return Results.Redirect("/login?error=locked");
+    }
+
+    await SignInMemberAsync(ctx, member, authService, "Windows Local Session");
     return Results.Redirect(returnUrl);
 }).DisableAntiforgery();
 

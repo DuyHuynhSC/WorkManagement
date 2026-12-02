@@ -1,19 +1,20 @@
 @page "/login"
 @attribute [AllowAnonymous]
+@using System.Net
+@using WorkManagement.Helpers
 @inject NavigationManager Nav
+@inject IHttpContextAccessor HttpContextAccessor
 
 <div class="login-wrapper">
-    <div class="login-card">
+    <div class="login-card" style="max-width:440px;">
         <h2 style="margin:0 0 6px;">WorkManagement Web</h2>
         <p style="margin:0 0 18px; color:var(--text-secondary); font-size:13px;">
-            Đăng nhập để quản lý Máy ảo, Dự án &amp; Hạ tầng Oracle
+            Đăng nhập hệ thống quản lý Máy ảo, Dự án &amp; Hạ tầng Oracle
         </p>
 
-        @if (_hasError)
+        @if (!string.IsNullOrEmpty(_errorMessage))
         {
-            <div class="alert alert-danger">
-                Sai tên đăng nhập, mật khẩu hoặc tài khoản đã bị khóa.
-            </div>
+            <div class="alert alert-danger">@_errorMessage</div>
         }
 
         <form method="post" action="/api/auth/login">
@@ -21,7 +22,7 @@
 
             <div class="form-field" style="margin-bottom:12px;">
                 <label>Tên đăng nhập</label>
-                <input class="input" type="text" name="username" required autofocus placeholder="admin" />
+                <input class="input" type="text" name="username" required autofocus placeholder="Nhập username" />
             </div>
 
             <div class="form-field" style="margin-bottom:16px;">
@@ -34,24 +35,73 @@
             </button>
         </form>
 
-        <div class="alert alert-info" style="margin-top:16px; margin-bottom:0; font-size:12px;">
-            Tài khoản Admin mặc định lần đầu: <strong>admin</strong> / <strong>Admin@123</strong>
+        <div style="display:flex; align-items:center; gap:10px; margin:18px 0 14px;">
+            <hr style="flex:1; border:none; border-top:1px solid var(--border-color);" />
+            <span style="font-size:11.5px; color:var(--text-secondary); text-transform:uppercase;">Hoặc Windows Account</span>
+            <hr style="flex:1; border:none; border-top:1px solid var(--border-color);" />
         </div>
+
+        <form method="post" action="/api/auth/login-windows">
+            <input type="hidden" name="returnUrl" value="@_returnUrl" />
+
+            <div class="form-field" style="margin-bottom:10px;">
+                <label>Tài khoản Windows (DOMAIN\user hoặc user)</label>
+                <input class="input" type="text" name="username" required placeholder="DOMAIN\username hoặc username" />
+            </div>
+
+            <div class="form-field" style="margin-bottom:12px;">
+                <label>Mật khẩu Windows</label>
+                <input class="input" type="password" name="password" required placeholder="••••••••" />
+            </div>
+
+            <button type="submit" class="btn" style="width:100%; justify-content:center; padding:9px;">
+                🪟 Đăng nhập bằng Tài khoản Windows
+            </button>
+        </form>
+
+        @if (_isLoopback && !string.IsNullOrWhiteSpace(_currentWinUser))
+        {
+            <form method="post" action="/api/auth/login-windows-current" style="margin-top:10px;">
+                <input type="hidden" name="returnUrl" value="@_returnUrl" />
+                <button type="submit" class="btn btn-sm" style="width:100%; justify-content:center; padding:8px; color:var(--text-secondary);">
+                    ⚡ Vào nhanh bằng phiên Windows hiện tại (@_currentWinUser)
+                </button>
+            </form>
+        }
     </div>
 </div>
 
 @code {
-    private bool _hasError;
+    private string? _errorMessage;
     private string _returnUrl = "/";
+    private bool _isLoopback;
+    private string? _currentWinUser;
 
     protected override void OnInitialized()
     {
         var uri = Nav.ToAbsoluteUri(Nav.Uri);
         var query = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(uri.Query);
-        _hasError = query.ContainsKey("error");
+
+        if (query.TryGetValue("error", out var err))
+        {
+            _errorMessage = err.ToString() switch
+            {
+                "windows" => "Xác thực tài khoản Windows thất bại. Vui lòng kiểm tra lại tên đăng nhập (DOMAIN\\user) và mật khẩu.",
+                "locked" => "Tài khoản này đang bị khóa. Vui lòng liên hệ Admin.",
+                _ => "Sai tên đăng nhập, mật khẩu hoặc tài khoản đã bị khóa."
+            };
+        }
+
         if (query.TryGetValue("returnUrl", out var ret) && !string.IsNullOrWhiteSpace(ret))
         {
             _returnUrl = ret.ToString();
+        }
+
+        var remoteIp = HttpContextAccessor.HttpContext?.Connection.RemoteIpAddress;
+        _isLoopback = remoteIp != null && IPAddress.IsLoopback(remoteIp);
+        if (_isLoopback)
+        {
+            _currentWinUser = WindowsAuthHelper.GetCurrentWindowsUsername();
         }
     }
 }

@@ -82,4 +82,45 @@ public class MemberAuthAndRbacTests
             }
         }
     }
+
+    [Fact]
+    public async Task GetOrCreateWindowsMember_CreatesReadOnlyUser_AndRespectsSubsequentRoleOrLock()
+    {
+        string tempDir = Path.Combine(Path.GetTempPath(), $"wm_winauth_{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tempDir);
+        string dbPath = Path.Combine(tempDir, "winauth.db");
+
+        try
+        {
+            var cfg = new DatabaseConnectionConfig { Provider = DatabaseProviderType.Sqlite, SqliteFilePath = dbPath };
+            var auth = new MemberAuthService(cfg);
+
+            var winUser = await auth.GetOrCreateWindowsMemberAsync(@"CORP\nguyen.van.a");
+            Assert.NotNull(winUser);
+            Assert.Equal(@"CORP\nguyen.van.a", winUser!.Username);
+            Assert.Equal("nguyen.van.a", winUser.DisplayName);
+            Assert.Equal(MemberRole.ReadOnly, winUser.Role);
+            Assert.False(winUser.CanEdit);
+            Assert.False(winUser.IsAdmin);
+            Assert.False(winUser.EffectiveCanViewSecrets);
+
+            // Admin upgrades role -> subsequent Windows login preserves upgraded role
+            await auth.UpdateMemberAsync(winUser.Id, winUser.DisplayName, "", MemberRole.Editor, canViewSecrets: true, isActive: true);
+            var secondLogin = await auth.GetOrCreateWindowsMemberAsync(@"CORP\nguyen.van.a");
+            Assert.NotNull(secondLogin);
+            Assert.Equal(MemberRole.Editor, secondLogin!.Role);
+            Assert.True(secondLogin.CanEdit);
+
+            // Admin locks account -> Windows login is rejected
+            await auth.UpdateMemberAsync(winUser.Id, winUser.DisplayName, "", MemberRole.Editor, canViewSecrets: true, isActive: false);
+            Assert.Null(await auth.GetOrCreateWindowsMemberAsync(@"CORP\nguyen.van.a"));
+        }
+        finally
+        {
+            if (Directory.Exists(tempDir))
+            {
+                try { Directory.Delete(tempDir, true); } catch { }
+            }
+        }
+    }
 }

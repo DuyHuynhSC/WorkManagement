@@ -89,6 +89,62 @@ public class MemberAuthService
         return member;
     }
 
+    /// <summary>
+    /// Tìm hoặc tự động tạo tài khoản thành viên từ tên tài khoản Windows.
+    /// Tài khoản mới tạo mặc định có Role = ReadOnly (user thông thường), CanViewSecrets = false.
+    /// </summary>
+    public async Task<MemberAccount?> GetOrCreateWindowsMemberAsync(string windowsUsername)
+    {
+        if (string.IsNullOrWhiteSpace(windowsUsername))
+        {
+            return null;
+        }
+
+        string cleanName = windowsUsername.Trim();
+        var config = _configResolver();
+        var dialect = DbDialectFactory.GetDialect(config.Provider);
+        await using var conn = await DatabaseProviderFactory.OpenConnectionAsync(config, ensureSchema: true);
+
+        var member = await GetByUsernameInternalAsync(conn, dialect, cleanName);
+        if (member == null)
+        {
+            string displayName = cleanName.Contains('\\')
+                ? cleanName[(cleanName.IndexOf('\\') + 1)..]
+                : cleanName;
+
+            member = new MemberAccount
+            {
+                Id = Guid.NewGuid().ToString(),
+                Username = cleanName,
+                DisplayName = displayName,
+                Email = string.Empty,
+                PasswordHash = PasswordHasherService.Hash(Guid.NewGuid().ToString("N")),
+                Role = MemberRole.ReadOnly,
+                CanViewSecrets = false,
+                IsActive = true,
+                CreatedAt = DateTime.UtcNow,
+                LastLoginAt = DateTime.UtcNow
+            };
+
+            await InsertMemberAsync(conn, dialect, member);
+            return member;
+        }
+
+        if (!member.IsActive)
+        {
+            return null;
+        }
+
+        member.LastLoginAt = DateTime.UtcNow;
+        using var upd = conn.CreateCommand();
+        upd.CommandText = $"UPDATE Members SET LastLoginAt = {dialect.FormatParam("LastLoginAt")} WHERE Id = {dialect.FormatParam("Id")}";
+        upd.AddParam(dialect, "LastLoginAt", member.LastLoginAt.Value.ToString("O", CultureInfo.InvariantCulture));
+        upd.AddParam(dialect, "Id", member.Id);
+        await upd.ExecuteNonQueryAsync();
+
+        return member;
+    }
+
     public async Task<List<MemberAccount>> GetAllMembersAsync()
     {
         var config = _configResolver();
