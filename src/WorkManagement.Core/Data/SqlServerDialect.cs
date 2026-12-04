@@ -29,6 +29,7 @@ public sealed class SqlServerDialect : IDbDialect
             ProxyUser NVARCHAR(200) NULL,
             ProxyPassword NVARCHAR(1000) NULL,
             RemotePathsJson NVARCHAR(MAX) NULL,
+            RemotePathRetentionsJson NVARCHAR(MAX) NULL,
             RetentionDays INT NOT NULL DEFAULT 1,
             ExcludePatterns NVARCHAR(1000) NULL,
             IncludeExtensions NVARCHAR(1000) NULL,
@@ -74,6 +75,7 @@ public sealed class SqlServerDialect : IDbDialect
             ProxyUser NVARCHAR(200) NULL,
             ProxyPassword NVARCHAR(1000) NULL,
             RemotePathsJson NVARCHAR(MAX) NULL,
+            RemotePathRetentionsJson NVARCHAR(MAX) NULL,
             RetentionDays INT NOT NULL DEFAULT 1,
             ExcludePatterns NVARCHAR(1000) NULL,
             IncludeExtensions NVARCHAR(1000) NULL,
@@ -179,6 +181,14 @@ public sealed class SqlServerDialect : IDbDialect
             IpAddress NVARCHAR(64) NULL,
             CreatedAt NVARCHAR(50) NULL
         );
+        """,
+        """
+        IF COL_LENGTH(N'AppSettings', N'RemotePathRetentionsJson') IS NULL
+            ALTER TABLE AppSettings ADD RemotePathRetentionsJson NVARCHAR(MAX) NULL;
+        """,
+        """
+        IF COL_LENGTH(N'FtpProfiles', N'RemotePathRetentionsJson') IS NULL
+            ALTER TABLE FtpProfiles ADD RemotePathRetentionsJson NVARCHAR(MAX) NULL;
         """
     };
 }

@@ -5,6 +5,7 @@ using System.ComponentModel;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Windows;
+using WorkManagement.Helpers;
 using WorkManagement.Models;
 
 namespace WorkManagement.Views;
@@ -31,8 +32,8 @@ public class ProfileSelectionItem : INotifyPropertyChanged
     public string Name => Profile.Name;
     public string HostPort => $"{Profile.Host}:{Profile.Port}";
     public string Username => string.IsNullOrWhiteSpace(Profile.Username) ? "(Chưa đặt)" : Profile.Username;
-    public string RemotePaths => Profile.RemotePaths != null && Profile.RemotePaths.Count > 0 ? string.Join(";", Profile.RemotePaths) : "/";
-    public string RetentionDaysText => $"+{Profile.RetentionDays} ngày";
+    public string RemotePaths => RemotePathRetentionHelper.FormatPathsWithRetention(Profile.RemotePaths, Profile.RemotePathRetentionDays, Profile.RetentionDays);
+    public string RetentionDaysText => RemotePathRetentionHelper.FormatRetentionSummary(Profile.RemotePaths, Profile.RemotePathRetentionDays, Profile.RetentionDays);
 
     public event PropertyChangedEventHandler? PropertyChanged;
     protected void OnPropertyChanged([CallerMemberName] string? name = null)

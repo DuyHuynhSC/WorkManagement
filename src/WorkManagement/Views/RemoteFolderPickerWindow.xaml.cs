@@ -7,6 +7,8 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media;
+using WorkManagement.Helpers;
 using WorkManagement.Models;
 using WorkManagement.Services;
 
@@ -16,26 +18,40 @@ public partial class RemoteFolderPickerWindow : Window
 {
     private readonly FtpSettings _settings;
     private readonly FtpCleanupService _ftpService;
+    private readonly HashSet<string> _preselectedPaths;
+    private readonly Dictionary<string, int> _existingRetentions;
     private bool _isUpdatingSelection;
 
     public ObservableCollection<FtpFolderNode> RootNodes { get; } = new();
     public List<string> SelectedPaths { get; private set; } = new();
+    public Dictionary<string, int> SelectedPathRetentionDays { get; private set; } = new(StringComparer.OrdinalIgnoreCase);
 
-    public RemoteFolderPickerWindow(FtpSettings settings, FtpCleanupService ftpService, IEnumerable<string> currentPaths)
+    public RemoteFolderPickerWindow(
+        FtpSettings settings,
+        FtpCleanupService ftpService,
+        IEnumerable<string> currentPaths,
+        IDictionary<string, int>? currentPathRetentionDays = null)
     {
         InitializeComponent();
         _settings = settings;
         _ftpService = ftpService;
 
-        var preselected = new HashSet<string>(
-            FtpCleanupService.NormalizeRemotePaths(currentPaths),
+        _existingRetentions = RemotePathRetentionHelper.NormalizeRetentionMap(
+            currentPathRetentionDays ?? settings.RemotePathRetentionDays);
+
+        var initialPaths = new List<string>();
+        if (currentPaths != null) initialPaths.AddRange(currentPaths);
+        _preselectedPaths = new HashSet<string>(
+            FtpCleanupService.NormalizeRemotePaths(initialPaths),
             StringComparer.OrdinalIgnoreCase);
 
+        // Nếu có các thư mục con cụ thể trong _existingRetentions (ngoài "/"), giữ preselected của chúng nếu currentPaths khớp
         var rootNode = new FtpFolderNode
         {
             Name = "Thư mục gốc",
             FullPath = "/",
-            IsSelected = preselected.Contains("/")
+            IsSelected = _preselectedPaths.Contains("/"),
+            RetentionDays = ResolveInitialNodeRetention("/")
         };
         HookNodeEvents(rootNode);
         rootNode.Children.Add(new FtpFolderNode { Name = "Đang tải...", IsPlaceholder = true });
@@ -45,10 +61,21 @@ public partial class RemoteFolderPickerWindow : Window
 
         Loaded += async (_, _) =>
         {
-            await LoadChildrenAsync(rootNode, preselected);
+            await LoadChildrenAsync(rootNode);
             rootNode.IsExpanded = true;
             UpdateSelectedSummary();
         };
+    }
+
+    private int ResolveInitialNodeRetention(string fullPath)
+    {
+        string normalized = RemotePathRetentionHelper.NormalizePath(fullPath);
+        if (_existingRetentions.TryGetValue(normalized, out int savedDays) && savedDays >= 0)
+        {
+            return savedDays;
+        }
+
+        return RemotePathRetentionHelper.GetDefaultRetentionDaysForPath(normalized, _settings.RetentionDays);
     }
 
     private void HookNodeEvents(FtpFolderNode node)
@@ -80,7 +107,7 @@ public partial class RemoteFolderPickerWindow : Window
     {
         if (e.OriginalSource is TreeViewItem item && item.DataContext is FtpFolderNode node)
         {
-            await LoadChildrenAsync(node, new HashSet<string>(StringComparer.OrdinalIgnoreCase));
+            await LoadChildrenAsync(node);
         }
     }
 
@@ -89,9 +116,30 @@ public partial class RemoteFolderPickerWindow : Window
         UpdateSelectedSummary();
     }
 
+    private static bool IsInsideRetentionEditor(DependencyObject? source)
+    {
+        DependencyObject? current = source;
+        while (current != null)
+        {
+            if (current is TextBox or Button)
+            {
+                return true;
+            }
+            if (current is FrameworkElement fe && fe.Name == "RetentionEditorPanel")
+            {
+                return true;
+            }
+            current = VisualTreeHelper.GetParent(current);
+        }
+        return false;
+    }
+
     private void FolderRow_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
-        if (e.OriginalSource is CheckBox) return;
+        if (e.OriginalSource is CheckBox || IsInsideRetentionEditor(e.OriginalSource as DependencyObject))
+        {
+            return;
+        }
 
         if (sender is FrameworkElement element && element.DataContext is FtpFolderNode node && !node.IsPlaceholder)
         {
@@ -102,6 +150,11 @@ public partial class RemoteFolderPickerWindow : Window
 
     private void TreeViewItem_MouseDoubleClick(object sender, MouseButtonEventArgs e)
     {
+        if (IsInsideRetentionEditor(e.OriginalSource as DependencyObject))
+        {
+            return;
+        }
+
         if (sender is TreeViewItem item && item.DataContext is FtpFolderNode node && !node.IsPlaceholder)
         {
             e.Handled = true;
@@ -123,7 +176,44 @@ public partial class RemoteFolderPickerWindow : Window
         }
     }
 
-    private async System.Threading.Tasks.Task LoadChildrenAsync(FtpFolderNode parentNode, HashSet<string> preselected)
+    private void NumericTextBox_PreviewTextInput(object sender, TextCompositionEventArgs e)
+    {
+        e.Handled = !e.Text.All(char.IsDigit);
+    }
+
+    private void RetentionTextBox_LostFocus(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement fe && fe.DataContext is FtpFolderNode node)
+        {
+            node.CommitRetentionText();
+            UpdateSelectedSummary();
+        }
+    }
+
+    private void BtnDecNodeRetention_Click(object sender, RoutedEventArgs e)
+    {
+        e.Handled = true;
+        if (sender is FrameworkElement fe && fe.DataContext is FtpFolderNode node && !node.IsPlaceholder)
+        {
+            if (node.RetentionDays > 0)
+            {
+                node.RetentionDays--;
+            }
+            UpdateSelectedSummary();
+        }
+    }
+
+    private void BtnIncNodeRetention_Click(object sender, RoutedEventArgs e)
+    {
+        e.Handled = true;
+        if (sender is FrameworkElement fe && fe.DataContext is FtpFolderNode node && !node.IsPlaceholder)
+        {
+            node.RetentionDays++;
+            UpdateSelectedSummary();
+        }
+    }
+
+    private async System.Threading.Tasks.Task LoadChildrenAsync(FtpFolderNode parentNode)
     {
         if (parentNode.ChildrenLoaded || parentNode.IsPlaceholder) return;
 
@@ -134,7 +224,9 @@ public partial class RemoteFolderPickerWindow : Window
             parentNode.Children.Clear();
             foreach (var child in children)
             {
-                if (preselected.Contains(child.FullPath))
+                child.FullPath = RemotePathRetentionHelper.NormalizePath(child.FullPath);
+                child.RetentionDays = ResolveInitialNodeRetention(child.FullPath);
+                if (_preselectedPaths.Contains(child.FullPath))
                 {
                     child.IsSelected = true;
                 }
@@ -152,6 +244,12 @@ public partial class RemoteFolderPickerWindow : Window
 
     private void Node_PropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
+        if (e.PropertyName == nameof(FtpFolderNode.RetentionDays))
+        {
+            UpdateSelectedSummary();
+            return;
+        }
+
         if (_isUpdatingSelection || e.PropertyName != nameof(FtpFolderNode.IsSelected)) return;
         if (sender is not FtpFolderNode node) return;
 
@@ -205,22 +303,22 @@ public partial class RemoteFolderPickerWindow : Window
 
     private void UpdateSelectedSummary()
     {
-        var collected = new List<string>();
+        var collected = new List<FtpFolderNode>();
         foreach (var node in RootNodes)
         {
             CollectSelectedNodes(node, collected);
         }
 
-        if (collected.Count > 1 && collected.Contains("/"))
+        if (collected.Count > 1 && collected.Any(n => n.FullPath == "/"))
         {
-            collected.Remove("/");
+            collected.RemoveAll(n => n.FullPath == "/");
         }
 
         if (collected.Count == 0)
         {
             if (FolderTreeView.SelectedItem is FtpFolderNode highlighted && !highlighted.IsPlaceholder)
             {
-                StatusText.Text = $"Đang trỏ: {highlighted.FullPath} (click để chọn)";
+                StatusText.Text = $"Đang trỏ: {highlighted.FullPath} (+{highlighted.RetentionDays} ngày)";
             }
             else
             {
@@ -229,7 +327,7 @@ public partial class RemoteFolderPickerWindow : Window
         }
         else
         {
-            string pathsDisplay = string.Join(", ", collected.Take(2));
+            string pathsDisplay = string.Join(", ", collected.Take(2).Select(n => $"{n.FullPath} (+{n.RetentionDays}d)"));
             if (collected.Count > 2) pathsDisplay += $", ... (+{collected.Count - 2})";
             StatusText.Text = $"Đã chọn ({collected.Count}): {pathsDisplay}";
         }
@@ -237,26 +335,26 @@ public partial class RemoteFolderPickerWindow : Window
 
     private void BtnConfirm_Click(object sender, RoutedEventArgs e)
     {
-        var collected = new List<string>();
+        var collected = new List<FtpFolderNode>();
         foreach (var node in RootNodes)
         {
             CollectSelectedNodes(node, collected);
         }
 
         // 1. Nếu có cả "/" và các thư mục con khác, ưu tiên thư mục con được chọn cụ thể
-        if (collected.Count > 1 && collected.Contains("/"))
+        if (collected.Count > 1 && collected.Any(n => n.FullPath == "/"))
         {
-            collected.Remove("/");
+            collected.RemoveAll(n => n.FullPath == "/");
         }
 
         // 2. Nếu người dùng chưa tick checkbox nào hoặc chỉ có "/" từ trước,
         // nhưng đang click highlight vào một thư mục con cụ thể thì ưu tiên thư mục con đó
-        if (collected.Count == 0 || (collected.Count == 1 && collected[0] == "/"))
+        if (collected.Count == 0 || (collected.Count == 1 && collected[0].FullPath == "/"))
         {
             if (FolderTreeView.SelectedItem is FtpFolderNode highlighted && !highlighted.IsPlaceholder && highlighted.FullPath != "/")
             {
                 collected.Clear();
-                collected.Add(highlighted.FullPath);
+                collected.Add(highlighted);
             }
         }
 
@@ -266,17 +364,36 @@ public partial class RemoteFolderPickerWindow : Window
             return;
         }
 
-        SelectedPaths = FtpCleanupService.NormalizeRemotePaths(collected).ToList();
+        var retentionMap = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        var rawPaths = new List<string>();
+        foreach (var node in collected)
+        {
+            node.CommitRetentionText();
+            string normPath = RemotePathRetentionHelper.NormalizePath(node.FullPath);
+            rawPaths.Add(normPath);
+            retentionMap[normPath] = node.RetentionDays;
+        }
+
+        SelectedPaths = FtpCleanupService.NormalizeRemotePaths(rawPaths).ToList();
+        SelectedPathRetentionDays = new Dictionary<string, int>(retentionMap, StringComparer.OrdinalIgnoreCase);
+        foreach (string path in SelectedPaths)
+        {
+            if (!SelectedPathRetentionDays.ContainsKey(path))
+            {
+                SelectedPathRetentionDays[path] = ResolveInitialNodeRetention(path);
+            }
+        }
+
         DialogResult = true;
         Close();
     }
 
-    private static void CollectSelectedNodes(FtpFolderNode node, List<string> result)
+    private static void CollectSelectedNodes(FtpFolderNode node, List<FtpFolderNode> result)
     {
         if (node.IsPlaceholder) return;
         if (node.IsSelected)
         {
-            result.Add(node.FullPath);
+            result.Add(node);
         }
         foreach (var child in node.Children)
         {

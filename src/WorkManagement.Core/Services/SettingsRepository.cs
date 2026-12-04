@@ -61,7 +61,8 @@ public class SettingsRepository
                     IsDarkTheme, ThemeName, MinimizeToTrayOnClose,
                     SmtpHost, SmtpPort, SmtpEnableSsl, SmtpUser, SmtpPassword, SenderEmail,
                     RecipientEmailsJson, AutoSendEmailOnPreview,
-                    AiIsEnabled, AiBaseUrl, AiApiKey, AiModelName, AiTimeoutSeconds, AiBypassProxy, AiTemperature
+                    AiIsEnabled, AiBaseUrl, AiApiKey, AiModelName, AiTimeoutSeconds, AiBypassProxy, AiTemperature,
+                    RemotePathRetentionsJson
                 FROM AppSettings
                 WHERE Id = 1
                 """;
@@ -113,6 +114,7 @@ public class SettingsRepository
                     BypassProxy = reader.GetSafeBool(38, true),
                     Temperature = reader.GetSafeDouble(39, 0.1)
                 };
+                settings.RemotePathRetentionDays = DeserializeRetentionMap(reader.GetSafeString(40));
             }
         }
 
@@ -126,7 +128,8 @@ public class SettingsRepository
                     RemotePathsJson, RetentionDays, ExcludePatterns, IncludeExtensions, MinFileSizeMb,
                     EnableBackup, LocalBackupPath,
                     SmtpHost, SmtpPort, SmtpEnableSsl, SmtpUser, SmtpPassword, SenderEmail,
-                    RecipientEmailsJson, AutoSendEmailOnPreview
+                    RecipientEmailsJson, AutoSendEmailOnPreview,
+                    RemotePathRetentionsJson
                 FROM FtpProfiles
                 ORDER BY SortOrder ASC, Name ASC
                 """;
@@ -161,7 +164,8 @@ public class SettingsRepository
                     SmtpPassword = SecretProtector.Unprotect(reader.GetSafeString(22), config.SharedEncryptionMasterKey),
                     SenderEmail = reader.GetSafeString(23),
                     RecipientEmails = DeserializeStringList(reader.GetSafeString(24)),
-                    AutoSendEmailOnPreview = reader.GetSafeBool(25)
+                    AutoSendEmailOnPreview = reader.GetSafeBool(25),
+                    RemotePathRetentionDays = DeserializeRetentionMap(reader.GetSafeString(26))
                 });
             }
         }
@@ -221,6 +225,7 @@ public class SettingsRepository
                 ProxyUser = {dialect.FormatParam("ProxyUser")},
                 ProxyPassword = {dialect.FormatParam("ProxyPassword")},
                 RemotePathsJson = {dialect.FormatParam("RemotePathsJson")},
+                RemotePathRetentionsJson = {dialect.FormatParam("RemotePathRetentionsJson")},
                 RetentionDays = {dialect.FormatParam("RetentionDays")},
                 ExcludePatterns = {dialect.FormatParam("ExcludePatterns")},
                 IncludeExtensions = {dialect.FormatParam("IncludeExtensions")},
@@ -260,7 +265,7 @@ public class SettingsRepository
                 INSERT INTO AppSettings (
                     Id, SelectedProfileName, SelectedScanProfileNamesJson, Host, Port, EncryptionMode,
                     Username, Password, UseProxy, ProxyHost, ProxyPort, ProxyUser, ProxyPassword,
-                    RemotePathsJson, RetentionDays, ExcludePatterns, IncludeExtensions, MinFileSizeMb,
+                    RemotePathsJson, RemotePathRetentionsJson, RetentionDays, ExcludePatterns, IncludeExtensions, MinFileSizeMb,
                     EnableBackup, LocalBackupPath, ProjectBackupPath, LastDownloadDirectory, LogFolderPath,
                     IsDarkTheme, ThemeName, MinimizeToTrayOnClose,
                     SmtpHost, SmtpPort, SmtpEnableSsl, SmtpUser, SmtpPassword, SenderEmail,
@@ -272,7 +277,7 @@ public class SettingsRepository
                     {dialect.FormatParam("Host")}, {dialect.FormatParam("Port")}, {dialect.FormatParam("EncryptionMode")},
                     {dialect.FormatParam("Username")}, {dialect.FormatParam("Password")}, {dialect.FormatParam("UseProxy")},
                     {dialect.FormatParam("ProxyHost")}, {dialect.FormatParam("ProxyPort")}, {dialect.FormatParam("ProxyUser")},
-                    {dialect.FormatParam("ProxyPassword")}, {dialect.FormatParam("RemotePathsJson")}, {dialect.FormatParam("RetentionDays")},
+                    {dialect.FormatParam("ProxyPassword")}, {dialect.FormatParam("RemotePathsJson")}, {dialect.FormatParam("RemotePathRetentionsJson")}, {dialect.FormatParam("RetentionDays")},
                     {dialect.FormatParam("ExcludePatterns")}, {dialect.FormatParam("IncludeExtensions")}, {dialect.FormatParam("MinFileSizeMb")},
                     {dialect.FormatParam("EnableBackup")}, {dialect.FormatParam("LocalBackupPath")}, {dialect.FormatParam("ProjectBackupPath")},
                     {dialect.FormatParam("LastDownloadDirectory")}, {dialect.FormatParam("LogFolderPath")},
@@ -305,6 +310,7 @@ public class SettingsRepository
         cmd.AddParam(dialect, "ProxyUser", s.ProxyUser ?? string.Empty);
         cmd.AddParam(dialect, "ProxyPassword", ProjectRepository.ProtectSecret(s.ProxyPassword, config));
         cmd.AddParam(dialect, "RemotePathsJson", SerializeStringList(s.RemotePaths));
+        cmd.AddParam(dialect, "RemotePathRetentionsJson", SerializeRetentionMap(s.RemotePathRetentionDays));
         cmd.AddParam(dialect, "RetentionDays", s.RetentionDays);
         cmd.AddParam(dialect, "ExcludePatterns", s.ExcludePatterns ?? string.Empty);
         cmd.AddParam(dialect, "IncludeExtensions", s.IncludeExtensions ?? string.Empty);
@@ -350,7 +356,7 @@ public class SettingsRepository
             INSERT INTO FtpProfiles (
                 Name, SortOrder, Host, Port, EncryptionMode, Username, Password,
                 UseProxy, ProxyHost, ProxyPort, ProxyUser, ProxyPassword,
-                RemotePathsJson, RetentionDays, ExcludePatterns, IncludeExtensions, MinFileSizeMb,
+                RemotePathsJson, RemotePathRetentionsJson, RetentionDays, ExcludePatterns, IncludeExtensions, MinFileSizeMb,
                 EnableBackup, LocalBackupPath,
                 SmtpHost, SmtpPort, SmtpEnableSsl, SmtpUser, SmtpPassword, SenderEmail,
                 RecipientEmailsJson, AutoSendEmailOnPreview
@@ -359,7 +365,7 @@ public class SettingsRepository
                 {dialect.FormatParam("Port")}, {dialect.FormatParam("EncryptionMode")}, {dialect.FormatParam("Username")},
                 {dialect.FormatParam("Password")}, {dialect.FormatParam("UseProxy")}, {dialect.FormatParam("ProxyHost")},
                 {dialect.FormatParam("ProxyPort")}, {dialect.FormatParam("ProxyUser")}, {dialect.FormatParam("ProxyPassword")},
-                {dialect.FormatParam("RemotePathsJson")}, {dialect.FormatParam("RetentionDays")}, {dialect.FormatParam("ExcludePatterns")},
+                {dialect.FormatParam("RemotePathsJson")}, {dialect.FormatParam("RemotePathRetentionsJson")}, {dialect.FormatParam("RetentionDays")}, {dialect.FormatParam("ExcludePatterns")},
                 {dialect.FormatParam("IncludeExtensions")}, {dialect.FormatParam("MinFileSizeMb")}, {dialect.FormatParam("EnableBackup")},
                 {dialect.FormatParam("LocalBackupPath")}, {dialect.FormatParam("SmtpHost")}, {dialect.FormatParam("SmtpPort")},
                 {dialect.FormatParam("SmtpEnableSsl")}, {dialect.FormatParam("SmtpUser")}, {dialect.FormatParam("SmtpPassword")},
@@ -380,6 +386,7 @@ public class SettingsRepository
         ins.AddParam(dialect, "ProxyUser", p.ProxyUser ?? string.Empty);
         ins.AddParam(dialect, "ProxyPassword", ProjectRepository.ProtectSecret(p.ProxyPassword, config));
         ins.AddParam(dialect, "RemotePathsJson", SerializeStringList(p.RemotePaths));
+        ins.AddParam(dialect, "RemotePathRetentionsJson", SerializeRetentionMap(p.RemotePathRetentionDays));
         ins.AddParam(dialect, "RetentionDays", p.RetentionDays);
         ins.AddParam(dialect, "ExcludePatterns", p.ExcludePatterns ?? string.Empty);
         ins.AddParam(dialect, "IncludeExtensions", p.IncludeExtensions ?? string.Empty);
@@ -410,6 +417,27 @@ public class SettingsRepository
         catch
         {
             return new List<string>();
+        }
+    }
+
+    private static string SerializeRetentionMap(Dictionary<string, int>? map) =>
+        JsonSerializer.Serialize(RemotePathRetentionHelper.NormalizeRetentionMap(map));
+
+    private static Dictionary<string, int> DeserializeRetentionMap(string? json)
+    {
+        if (string.IsNullOrWhiteSpace(json))
+        {
+            return new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        }
+
+        try
+        {
+            var raw = JsonSerializer.Deserialize<Dictionary<string, int>>(json);
+            return RemotePathRetentionHelper.NormalizeRetentionMap(raw);
+        }
+        catch
+        {
+            return new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         }
     }
 }

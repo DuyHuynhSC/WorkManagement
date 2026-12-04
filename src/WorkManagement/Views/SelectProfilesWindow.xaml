@@ -62,7 +62,7 @@
                     <DataGridTextColumn Header="Máy chủ (Host:Port)" Binding="{Binding HostPort}" Width="180" IsReadOnly="True"/>
                     <DataGridTextColumn Header="Tài khoản" Binding="{Binding Username}" Width="110" IsReadOnly="True"/>
                     <DataGridTextColumn Header="Thư mục quét" Binding="{Binding RemotePaths}" Width="*" IsReadOnly="True"/>
-                    <DataGridTextColumn Header="Giữ lại" Binding="{Binding RetentionDaysText}" Width="85" IsReadOnly="True"/>
+                    <DataGridTextColumn Header="Giữ lại" Binding="{Binding RetentionDaysText}" Width="110" IsReadOnly="True"/>
                 </DataGrid.Columns>
             </DataGrid>
         </materialDesign:Card>

@@ -387,6 +387,7 @@
                                                 <DataGridTextColumn Header="Site Profile" Binding="{Binding ProfileName}" Width="120" FontWeight="SemiBold" IsReadOnly="True"/>
                                                 <DataGridTextColumn Header="Đường dẫn FTP (Remote Path)" Binding="{Binding FullPath}" Width="*" IsReadOnly="True"/>
                                                 <DataGridTextColumn Header="Ngày Upload (Modified)" Binding="{Binding ModifiedDate, StringFormat=yyyy-MM-dd HH:mm:ss}" Width="165" IsReadOnly="True"/>
+                                                <DataGridTextColumn Header="Giữ lại" Binding="{Binding RetentionDaysDisplay}" Width="85" IsReadOnly="True"/>
                                                 <DataGridTextColumn Header="Dung lượng (MB)" Binding="{Binding SizeMb, StringFormat={}{0:N2}}" Width="140" IsReadOnly="True"/>
                                                 <DataGridTextColumn Header="Trạng thái" Binding="{Binding Status}" Width="180" IsReadOnly="True"/>
                                             </DataGrid.Columns>

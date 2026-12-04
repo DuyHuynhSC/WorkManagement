@@ -1,17 +1,87 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using MaterialDesignThemes.Wpf;
-using Microsoft.Win32;
+using WorkManagement.Helpers;
 using WorkManagement.Models;
 using WorkManagement.Services;
 
 namespace WorkManagement.Views;
+
+public class RemotePathRetentionItem : INotifyPropertyChanged
+{
+    private string _path = "/";
+    private int _retentionDays = 1;
+    private string _retentionDaysText = "1";
+
+    public string Path
+    {
+        get => _path;
+        set
+        {
+            string val = value ?? string.Empty;
+            if (_path != val)
+            {
+                _path = val;
+                OnPropertyChanged();
+            }
+        }
+    }
+
+    public int RetentionDays
+    {
+        get => _retentionDays;
+        set
+        {
+            int safe = value < 0 ? 0 : value;
+            _retentionDays = safe;
+            _retentionDaysText = safe.ToString();
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(RetentionDaysText));
+        }
+    }
+
+    public string RetentionDaysText
+    {
+        get => _retentionDaysText;
+        set
+        {
+            _retentionDaysText = value ?? string.Empty;
+            OnPropertyChanged();
+            if (int.TryParse(_retentionDaysText.Trim(), out int parsed) && parsed >= 0)
+            {
+                _retentionDays = parsed;
+                IsUserEditedRetention = true;
+                OnPropertyChanged(nameof(RetentionDays));
+            }
+        }
+    }
+
+    public bool IsUserEditedRetention { get; set; }
+
+    public void CommitRetentionText()
+    {
+        if (int.TryParse(_retentionDaysText.Trim(), out int parsed) && parsed >= 0)
+        {
+            _retentionDays = parsed;
+        }
+        _retentionDaysText = _retentionDays.ToString();
+        OnPropertyChanged(nameof(RetentionDays));
+        OnPropertyChanged(nameof(RetentionDaysText));
+    }
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+    protected void OnPropertyChanged([CallerMemberName] string? name = null)
+        => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
+}
 
 public partial class ConnectionSettingsView : UserControl
 {
@@ -22,12 +92,16 @@ public partial class ConnectionSettingsView : UserControl
     private bool _suppressProfileSelectionChanged;
     private bool _isFtpPasswordRevealed;
     private bool _isProxyPasswordRevealed;
+    private readonly ObservableCollection<RemotePathRetentionItem> _remotePathItems = new();
+
+    public ObservableCollection<RemotePathRetentionItem> RemotePathItems => _remotePathItems;
 
     public event EventHandler? SettingsSaved;
 
     public ConnectionSettingsView()
     {
         InitializeComponent();
+        GridRemotePaths.ItemsSource = _remotePathItems;
     }
 
     public void Initialize(
@@ -95,11 +169,42 @@ public partial class ConnectionSettingsView : UserControl
         TxtProxyPassword.Password = s.ProxyPassword;
         TxtProxyPasswordRevealed.Text = s.ProxyPassword;
 
-        TxtRemotePaths.Text = string.Join(";", s.RemotePaths ?? new List<string> { "/" });
+        PopulateRemotePathItems(s.RemotePaths, s.RemotePathRetentionDays, s.RetentionDays);
         TxtExcludePatterns.Text = s.ExcludePatterns ?? string.Empty;
         TxtIncludeExtensions.Text = s.IncludeExtensions ?? string.Empty;
         TxtMinFileSizeMb.Text = s.MinFileSizeMb > 0 ? s.MinFileSizeMb.ToString("0.##") : "0";
         ChkEnableBackup.IsChecked = s.EnableBackup;
+    }
+
+    private void PopulateRemotePathItems(
+        IEnumerable<string>? remotePaths,
+        IDictionary<string, int>? pathRetentionDays,
+        int fallbackRetentionDays)
+    {
+        _remotePathItems.Clear();
+        var effectiveRules = RemotePathRetentionHelper.GetEffectiveFolderRules(
+            remotePaths,
+            pathRetentionDays,
+            fallbackRetentionDays);
+
+        foreach (var (path, days) in effectiveRules)
+        {
+            _remotePathItems.Add(new RemotePathRetentionItem
+            {
+                Path = path,
+                RetentionDays = days,
+                IsUserEditedRetention = true
+            });
+        }
+    }
+
+    private int GetDefaultRetentionDaysFromUi()
+    {
+        if (int.TryParse(TxtRetentionDays.Text?.Trim(), out int parsed) && parsed >= 0)
+        {
+            return parsed;
+        }
+        return _settings.RetentionDays >= 0 ? _settings.RetentionDays : 1;
     }
 
     public FtpSettings ReadSettingsFromUi()
@@ -110,17 +215,34 @@ public partial class ConnectionSettingsView : UserControl
         int.TryParse(TxtProxyPort.Text, out int proxyPort);
         if (proxyPort <= 0) proxyPort = 8080;
 
-        int.TryParse(TxtRetentionDays.Text, out int retentionDays);
-        if (retentionDays < 0) retentionDays = 1;
+        if (!int.TryParse(TxtRetentionDays.Text?.Trim(), out int retentionDays) || retentionDays < 0)
+        {
+            retentionDays = 1;
+        }
 
         double.TryParse(TxtMinFileSizeMb.Text, out double minSizeMb);
         if (minSizeMb < 0) minSizeMb = 0;
 
         string encTag = (CboEncryption.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? "Implicit";
 
-        var paths = (TxtRemotePaths.Text ?? "/")
-            .Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-            .ToList();
+        var paths = new List<string>();
+        var retentionMap = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var item in _remotePathItems)
+        {
+            item.CommitRetentionText();
+            if (string.IsNullOrWhiteSpace(item.Path)) continue;
+
+            string normPath = RemotePathRetentionHelper.NormalizePath(item.Path);
+            paths.Add(normPath);
+            retentionMap[normPath] = item.RetentionDays >= 0 ? item.RetentionDays : retentionDays;
+        }
+
+        if (paths.Count == 0)
+        {
+            paths.Add("/");
+            retentionMap["/"] = retentionDays;
+        }
 
         string profileName = string.IsNullOrWhiteSpace(CboProfiles.Text)
             ? _settings.SelectedProfileName
@@ -143,6 +265,7 @@ public partial class ConnectionSettingsView : UserControl
             ProxyUser = TxtProxyUser.Text.Trim(),
             ProxyPassword = proxyPass,
             RemotePaths = FtpCleanupService.NormalizeRemotePaths(paths).ToList(),
+            RemotePathRetentionDays = retentionMap,
             RetentionDays = retentionDays,
             ExcludePatterns = TxtExcludePatterns.Text.Trim(),
             IncludeExtensions = TxtIncludeExtensions.Text.Trim(),
@@ -161,6 +284,86 @@ public partial class ConnectionSettingsView : UserControl
             Profiles = _settings.Profiles,
             Ai = _settings.Ai
         };
+    }
+
+    private void NumericTextBox_PreviewTextInput(object sender, TextCompositionEventArgs e)
+    {
+        e.Handled = !e.Text.All(char.IsDigit);
+    }
+
+    private void RemotePathTextBox_LostFocus(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement fe && fe.DataContext is RemotePathRetentionItem item)
+        {
+            if (string.IsNullOrWhiteSpace(item.Path)) return;
+            item.Path = RemotePathRetentionHelper.NormalizePath(item.Path);
+            if (!item.IsUserEditedRetention)
+            {
+                item.RetentionDays = RemotePathRetentionHelper.GetDefaultRetentionDaysForPath(
+                    item.Path,
+                    GetDefaultRetentionDaysFromUi());
+            }
+        }
+    }
+
+    private void RowRetentionTextBox_LostFocus(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement fe && fe.DataContext is RemotePathRetentionItem item)
+        {
+            item.CommitRetentionText();
+        }
+    }
+
+    private void BtnDecRowRetention_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement fe && fe.DataContext is RemotePathRetentionItem item)
+        {
+            if (item.RetentionDays > 0)
+            {
+                item.RetentionDays--;
+                item.IsUserEditedRetention = true;
+            }
+        }
+    }
+
+    private void BtnIncRowRetention_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement fe && fe.DataContext is RemotePathRetentionItem item)
+        {
+            item.RetentionDays++;
+            item.IsUserEditedRetention = true;
+        }
+    }
+
+    private void BtnAddRemotePath_Click(object sender, RoutedEventArgs e)
+    {
+        int defaultDays = GetDefaultRetentionDaysFromUi();
+        var newItem = new RemotePathRetentionItem
+        {
+            Path = "/NewFolder",
+            RetentionDays = defaultDays,
+            IsUserEditedRetention = false
+        };
+        _remotePathItems.Add(newItem);
+        GridRemotePaths.SelectedItem = newItem;
+        GridRemotePaths.ScrollIntoView(newItem);
+    }
+
+    private void BtnRemoveRemotePath_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement fe && fe.DataContext is RemotePathRetentionItem item)
+        {
+            _remotePathItems.Remove(item);
+            if (_remotePathItems.Count == 0)
+            {
+                _remotePathItems.Add(new RemotePathRetentionItem
+                {
+                    Path = "/",
+                    RetentionDays = GetDefaultRetentionDaysFromUi(),
+                    IsUserEditedRetention = false
+                });
+            }
+        }
     }
 
     private void BtnToggleFtpPassword_Click(object sender, RoutedEventArgs e)
@@ -216,6 +419,7 @@ public partial class ConnectionSettingsView : UserControl
         target.ProxyUser = read.ProxyUser;
         target.ProxyPassword = read.ProxyPassword;
         target.RemotePaths = read.RemotePaths;
+        target.RemotePathRetentionDays = RemotePathRetentionHelper.CloneRetentionMap(read.RemotePathRetentionDays);
         target.RetentionDays = read.RetentionDays;
         target.ExcludePatterns = read.ExcludePatterns;
         target.IncludeExtensions = read.IncludeExtensions;
@@ -275,7 +479,7 @@ public partial class ConnectionSettingsView : UserControl
         _configService.Save(_settings);
 
         RefreshProfileComboBox(profileName);
-        TxtRemotePaths.Text = string.Join(";", _settings.RemotePaths);
+        PopulateRemotePathItems(_settings.RemotePaths, _settings.RemotePathRetentionDays, _settings.RetentionDays);
         _logger?.Info($"Đã lưu Profile '{profileName}' vào cấu hình.");
         MessageBox.Show(Window.GetWindow(this), $"Đã lưu Profile '{profileName}' thành công!", "Thành công", MessageBoxButton.OK, MessageBoxImage.Information);
         SettingsSaved?.Invoke(this, EventArgs.Empty);
@@ -308,15 +512,27 @@ public partial class ConnectionSettingsView : UserControl
     private void BtnBrowseRemote_Click(object sender, RoutedEventArgs e)
     {
         var tempSettings = ReadSettingsFromUi();
-        var picker = new RemoteFolderPickerWindow(tempSettings, _ftpService, tempSettings.RemotePaths)
+        var picker = new RemoteFolderPickerWindow(
+            tempSettings,
+            _ftpService,
+            tempSettings.RemotePaths,
+            tempSettings.RemotePathRetentionDays)
         {
             Owner = Window.GetWindow(this)
         };
 
         if (picker.ShowDialog() == true)
         {
-            TxtRemotePaths.Text = string.Join(";", picker.SelectedPaths);
-            _logger?.Info($"Đã chọn Remote Paths: {TxtRemotePaths.Text}");
+            PopulateRemotePathItems(
+                picker.SelectedPaths,
+                picker.SelectedPathRetentionDays,
+                tempSettings.RetentionDays);
+
+            string summary = RemotePathRetentionHelper.FormatPathsWithRetention(
+                picker.SelectedPaths,
+                picker.SelectedPathRetentionDays,
+                tempSettings.RetentionDays);
+            _logger?.Info($"Đã chọn Remote Paths: {summary}");
         }
     }
 
@@ -372,6 +588,7 @@ public partial class ConnectionSettingsView : UserControl
     {
         ApplyToSettings(_settings);
         _configService.Save(_settings);
+        PopulateRemotePathItems(_settings.RemotePaths, _settings.RemotePathRetentionDays, _settings.RetentionDays);
         _logger?.Info($"Đã lưu cấu hình (Profile '{_settings.SelectedProfileName}') thành công.");
         MessageBox.Show(Window.GetWindow(this), "Đã lưu và áp dụng cấu hình kết nối FTP thành công!", "Thành công", MessageBoxButton.OK, MessageBoxImage.Information);
         SettingsSaved?.Invoke(this, EventArgs.Empty);

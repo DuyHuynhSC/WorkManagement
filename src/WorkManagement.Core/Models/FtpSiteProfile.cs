@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using WorkManagement.Helpers;
 
 namespace WorkManagement.Models;
 
@@ -18,6 +19,7 @@ public class FtpSiteProfile
     public string ProxyUser { get; set; } = string.Empty;
     public string ProxyPassword { get; set; } = string.Empty;
     public List<string> RemotePaths { get; set; } = new() { "/" };
+    public Dictionary<string, int> RemotePathRetentionDays { get; set; } = new(StringComparer.OrdinalIgnoreCase);
     public int RetentionDays { get; set; } = 1;
     public string ExcludePatterns { get; set; } = string.Empty;
     public string IncludeExtensions { get; set; } = string.Empty;
@@ -49,6 +51,7 @@ public class FtpSiteProfile
         ProxyUser = s.ProxyUser,
         ProxyPassword = s.ProxyPassword,
         RemotePaths = new List<string>(s.RemotePaths != null && s.RemotePaths.Count > 0 ? s.RemotePaths : new List<string> { "/" }),
+        RemotePathRetentionDays = RemotePathRetentionHelper.CloneRetentionMap(s.RemotePathRetentionDays),
         RetentionDays = s.RetentionDays,
         ExcludePatterns = s.ExcludePatterns ?? string.Empty,
         IncludeExtensions = s.IncludeExtensions ?? string.Empty,
@@ -79,6 +82,7 @@ public class FtpSiteProfile
         s.ProxyUser = ProxyUser;
         s.ProxyPassword = ProxyPassword;
         s.RemotePaths = new List<string>(RemotePaths != null && RemotePaths.Count > 0 ? RemotePaths : new List<string> { "/" });
+        s.RemotePathRetentionDays = RemotePathRetentionHelper.CloneRetentionMap(RemotePathRetentionDays);
         s.RetentionDays = RetentionDays;
         s.ExcludePatterns = ExcludePatterns ?? string.Empty;
         s.IncludeExtensions = IncludeExtensions ?? string.Empty;

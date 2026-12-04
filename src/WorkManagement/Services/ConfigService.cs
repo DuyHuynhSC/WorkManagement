@@ -196,7 +196,8 @@ public class ConfigService
                     IsDarkTheme, ThemeName, MinimizeToTrayOnClose,
                     SmtpHost, SmtpPort, SmtpEnableSsl, SmtpUser, SmtpPassword, SenderEmail,
                     RecipientEmailsJson, AutoSendEmailOnPreview,
-                    AiIsEnabled, AiBaseUrl, AiApiKey, AiModelName, AiTimeoutSeconds, AiBypassProxy, AiTemperature
+                    AiIsEnabled, AiBaseUrl, AiApiKey, AiModelName, AiTimeoutSeconds, AiBypassProxy, AiTemperature,
+                    RemotePathRetentionsJson
                 FROM AppSettings
                 WHERE Id = 1;
                 """;
@@ -248,6 +249,7 @@ public class ConfigService
                     BypassProxy = reader.GetInt32(38) != 0,
                     Temperature = reader.GetDouble(39)
                 };
+                settings.RemotePathRetentionDays = DeserializeRetentionMap(reader.IsDBNull(40) ? null : reader.GetString(40));
             }
         }
 
@@ -261,7 +263,8 @@ public class ConfigService
                     RemotePathsJson, RetentionDays, ExcludePatterns, IncludeExtensions, MinFileSizeMb,
                     EnableBackup, LocalBackupPath,
                     SmtpHost, SmtpPort, SmtpEnableSsl, SmtpUser, SmtpPassword, SenderEmail,
-                    RecipientEmailsJson, AutoSendEmailOnPreview
+                    RecipientEmailsJson, AutoSendEmailOnPreview,
+                    RemotePathRetentionsJson
                 FROM FtpProfiles
                 ORDER BY SortOrder ASC, Name ASC;
                 """;
@@ -296,7 +299,8 @@ public class ConfigService
                     SmtpPassword = reader.GetString(22),
                     SenderEmail = reader.GetString(23),
                     RecipientEmails = DeserializeStringList(reader.GetString(24)),
-                    AutoSendEmailOnPreview = reader.GetInt32(25) != 0
+                    AutoSendEmailOnPreview = reader.GetInt32(25) != 0,
+                    RemotePathRetentionDays = DeserializeRetentionMap(reader.IsDBNull(26) ? null : reader.GetString(26))
                 });
             }
         }
@@ -319,7 +323,7 @@ public class ConfigService
                 INSERT OR REPLACE INTO AppSettings (
                     Id, SelectedProfileName, SelectedScanProfileNamesJson, Host, Port, EncryptionMode,
                     Username, Password, UseProxy, ProxyHost, ProxyPort, ProxyUser, ProxyPassword,
-                    RemotePathsJson, RetentionDays, ExcludePatterns, IncludeExtensions, MinFileSizeMb,
+                    RemotePathsJson, RemotePathRetentionsJson, RetentionDays, ExcludePatterns, IncludeExtensions, MinFileSizeMb,
                     EnableBackup, LocalBackupPath, ProjectBackupPath, LastDownloadDirectory, LogFolderPath,
                     IsDarkTheme, ThemeName, MinimizeToTrayOnClose,
                     SmtpHost, SmtpPort, SmtpEnableSsl, SmtpUser, SmtpPassword, SenderEmail,
@@ -328,7 +332,7 @@ public class ConfigService
                 ) VALUES (
                     1, $SelectedProfileName, $SelectedScanProfileNamesJson, $Host, $Port, $EncryptionMode,
                     $Username, $Password, $UseProxy, $ProxyHost, $ProxyPort, $ProxyUser, $ProxyPassword,
-                    $RemotePathsJson, $RetentionDays, $ExcludePatterns, $IncludeExtensions, $MinFileSizeMb,
+                    $RemotePathsJson, $RemotePathRetentionsJson, $RetentionDays, $ExcludePatterns, $IncludeExtensions, $MinFileSizeMb,
                     $EnableBackup, $LocalBackupPath, $ProjectBackupPath, $LastDownloadDirectory, $LogFolderPath,
                     $IsDarkTheme, $ThemeName, $MinimizeToTrayOnClose,
                     $SmtpHost, $SmtpPort, $SmtpEnableSsl, $SmtpUser, $SmtpPassword, $SenderEmail,
@@ -350,6 +354,7 @@ public class ConfigService
             cmd.Parameters.AddWithValue("$ProxyUser", enc.ProxyUser ?? string.Empty);
             cmd.Parameters.AddWithValue("$ProxyPassword", enc.ProxyPassword ?? string.Empty);
             cmd.Parameters.AddWithValue("$RemotePathsJson", SerializeStringList(enc.RemotePaths));
+            cmd.Parameters.AddWithValue("$RemotePathRetentionsJson", SerializeRetentionMap(enc.RemotePathRetentionDays));
             cmd.Parameters.AddWithValue("$RetentionDays", enc.RetentionDays);
             cmd.Parameters.AddWithValue("$ExcludePatterns", enc.ExcludePatterns ?? string.Empty);
             cmd.Parameters.AddWithValue("$IncludeExtensions", enc.IncludeExtensions ?? string.Empty);
@@ -401,14 +406,14 @@ public class ConfigService
                     INSERT OR REPLACE INTO FtpProfiles (
                         Name, SortOrder, Host, Port, EncryptionMode, Username, Password,
                         UseProxy, ProxyHost, ProxyPort, ProxyUser, ProxyPassword,
-                        RemotePathsJson, RetentionDays, ExcludePatterns, IncludeExtensions, MinFileSizeMb,
+                        RemotePathsJson, RemotePathRetentionsJson, RetentionDays, ExcludePatterns, IncludeExtensions, MinFileSizeMb,
                         EnableBackup, LocalBackupPath,
                         SmtpHost, SmtpPort, SmtpEnableSsl, SmtpUser, SmtpPassword, SenderEmail,
                         RecipientEmailsJson, AutoSendEmailOnPreview
                     ) VALUES (
                         $Name, $SortOrder, $Host, $Port, $EncryptionMode, $Username, $Password,
                         $UseProxy, $ProxyHost, $ProxyPort, $ProxyUser, $ProxyPassword,
-                        $RemotePathsJson, $RetentionDays, $ExcludePatterns, $IncludeExtensions, $MinFileSizeMb,
+                        $RemotePathsJson, $RemotePathRetentionsJson, $RetentionDays, $ExcludePatterns, $IncludeExtensions, $MinFileSizeMb,
                         $EnableBackup, $LocalBackupPath,
                         $SmtpHost, $SmtpPort, $SmtpEnableSsl, $SmtpUser, $SmtpPassword, $SenderEmail,
                         $RecipientEmailsJson, $AutoSendEmailOnPreview
@@ -428,6 +433,7 @@ public class ConfigService
                 insCmd.Parameters.AddWithValue("$ProxyUser", p.ProxyUser ?? string.Empty);
                 insCmd.Parameters.AddWithValue("$ProxyPassword", p.ProxyPassword ?? string.Empty);
                 insCmd.Parameters.AddWithValue("$RemotePathsJson", SerializeStringList(p.RemotePaths));
+                insCmd.Parameters.AddWithValue("$RemotePathRetentionsJson", SerializeRetentionMap(p.RemotePathRetentionDays));
                 insCmd.Parameters.AddWithValue("$RetentionDays", p.RetentionDays);
                 insCmd.Parameters.AddWithValue("$ExcludePatterns", p.ExcludePatterns ?? string.Empty);
                 insCmd.Parameters.AddWithValue("$IncludeExtensions", p.IncludeExtensions ?? string.Empty);
@@ -463,6 +469,27 @@ public class ConfigService
         catch
         {
             return new List<string>();
+        }
+    }
+
+    private static string SerializeRetentionMap(Dictionary<string, int>? map) =>
+        JsonSerializer.Serialize(RemotePathRetentionHelper.NormalizeRetentionMap(map));
+
+    private static Dictionary<string, int> DeserializeRetentionMap(string? json)
+    {
+        if (string.IsNullOrWhiteSpace(json))
+        {
+            return new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        }
+
+        try
+        {
+            var raw = JsonSerializer.Deserialize<Dictionary<string, int>>(json);
+            return RemotePathRetentionHelper.NormalizeRetentionMap(raw);
+        }
+        catch
+        {
+            return new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         }
     }
 
@@ -504,6 +531,7 @@ public class ConfigService
             ProxyUser = source.ProxyUser,
             ProxyPassword = SecretProtector.Protect(source.ProxyPassword),
             RemotePaths = new List<string>(source.RemotePaths ?? new List<string> { "/" }),
+            RemotePathRetentionDays = RemotePathRetentionHelper.CloneRetentionMap(source.RemotePathRetentionDays),
             RetentionDays = source.RetentionDays,
             ExcludePatterns = source.ExcludePatterns ?? string.Empty,
             IncludeExtensions = source.IncludeExtensions ?? string.Empty,
@@ -555,6 +583,7 @@ public class ConfigService
                     ProxyUser = p.ProxyUser,
                     ProxyPassword = SecretProtector.Protect(p.ProxyPassword),
                     RemotePaths = new List<string>(p.RemotePaths ?? new List<string> { "/" }),
+                    RemotePathRetentionDays = RemotePathRetentionHelper.CloneRetentionMap(p.RemotePathRetentionDays),
                     RetentionDays = p.RetentionDays,
                     ExcludePatterns = p.ExcludePatterns ?? string.Empty,
                     IncludeExtensions = p.IncludeExtensions ?? string.Empty,
@@ -585,7 +614,12 @@ public class ConfigService
             settings.RemotePaths = new List<string> { "/" };
         }
 
+        settings.RemotePathRetentionDays = RemotePathRetentionHelper.NormalizeRetentionMap(settings.RemotePathRetentionDays);
         settings.Profiles ??= new List<FtpSiteProfile>();
+        foreach (var profile in settings.Profiles)
+        {
+            profile.RemotePathRetentionDays = RemotePathRetentionHelper.NormalizeRetentionMap(profile.RemotePathRetentionDays);
+        }
 
         // Backward compatibility: If root email settings are empty but an existing profile has email config, adopt it
         if ((settings.RecipientEmails == null || settings.RecipientEmails.Count == 0) &&

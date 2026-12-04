@@ -106,6 +106,30 @@ public static class DatabaseProviderFactory
             cmd.CommandText = stmt;
             cmd.ExecuteNonQuery();
         }
+
+        if (dialect.Provider == DatabaseProviderType.Sqlite)
+        {
+            EnsureSqliteColumnExists(conn, "AppSettings", "RemotePathRetentionsJson", "TEXT NOT NULL DEFAULT '{}'");
+            EnsureSqliteColumnExists(conn, "FtpProfiles", "RemotePathRetentionsJson", "TEXT NOT NULL DEFAULT '{}'");
+        }
+    }
+
+    private static void EnsureSqliteColumnExists(DbConnection conn, string tableName, string columnName, string columnDefinition)
+    {
+        using var checkCmd = conn.CreateCommand();
+        checkCmd.CommandText = $"PRAGMA table_info({tableName});";
+        using var reader = checkCmd.ExecuteReader();
+        while (reader.Read())
+        {
+            if (string.Equals(reader.GetString(1), columnName, StringComparison.OrdinalIgnoreCase))
+            {
+                return;
+            }
+        }
+
+        using var alterCmd = conn.CreateCommand();
+        alterCmd.CommandText = $"ALTER TABLE {tableName} ADD COLUMN {columnName} {columnDefinition};";
+        alterCmd.ExecuteNonQuery();
     }
 
     public static async Task<(bool Success, string Message, string? ServerVersion)> TestConnectionAsync(

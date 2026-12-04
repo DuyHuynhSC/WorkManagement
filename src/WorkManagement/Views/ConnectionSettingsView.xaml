@@ -97,12 +97,11 @@
                         </ComboBox>
                     </Grid>
 
-                    <!-- Username, Password & Retention -->
+                    <!-- Username & Password -->
                     <Grid Margin="0,0,0,4">
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="1.5*"/>
-                            <ColumnDefinition Width="1.5*"/>
-                            <ColumnDefinition Width="160"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="*"/>
                         </Grid.ColumnDefinitions>
 
                         <TextBox x:Name="TxtUser" Grid.Column="0" Margin="0,0,12,0"
@@ -110,7 +109,7 @@
                                  materialDesign:HintAssist.Hint="FTP Username"
                                  VerticalContentAlignment="Center"/>
 
-                        <Grid Grid.Column="1" Margin="0,0,12,0">
+                        <Grid Grid.Column="1">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="Auto"/>
@@ -129,12 +128,6 @@
                                 <materialDesign:PackIcon x:Name="IconFtpPassEye" Kind="EyeOutline" Width="16" Height="16"/>
                             </Button>
                         </Grid>
-
-                        <TextBox x:Name="TxtRetentionDays" Grid.Column="2"
-                                 Style="{StaticResource MaterialDesignFloatingHintTextBox}"
-                                 materialDesign:HintAssist.Hint="Giữ lại (+N ngày)"
-                                 ToolTip="Xóa các file có Ngày hệ thống &gt; Ngày Upload + N ngày"
-                                 VerticalContentAlignment="Center"/>
                     </Grid>
                 </StackPanel>
             </materialDesign:Card>
@@ -199,7 +192,7 @@
                 </StackPanel>
             </materialDesign:Card>
 
-            <!-- SECTION 3: REMOTE PATHS & BACKUP CARD -->
+            <!-- SECTION 3: REMOTE PATHS & PER-FOLDER RETENTION CARD -->
             <materialDesign:Card Margin="0,0,0,12" Padding="16,12">
                 <StackPanel>
                     <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
@@ -208,36 +201,131 @@
                         <TextBlock Text="3. Thư mục FTP &amp; Bộ Lọc Quét Nâng Cao" FontWeight="Bold" FontSize="14" VerticalAlignment="Center"/>
                     </StackPanel>
 
-                    <!-- Remote Paths -->
-                    <Grid Margin="0,0,0,12">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="150"/>
-                            <ColumnDefinition Width="*"/>
-                        </Grid.ColumnDefinitions>
-
-                        <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                    <!-- Remote Paths Header & Toolbar -->
+                    <DockPanel Margin="0,0,0,8">
+                        <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
                             <materialDesign:PackIcon Kind="FolderNetworkOutline" Width="18" Height="18" VerticalAlignment="Center"
                                                      Foreground="{DynamicResource AppSectionIconBrush}" Margin="0,0,6,0"/>
-                            <TextBlock Text="Remote Paths (;):" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                            <TextBlock Text="Thư mục FTP (Remote Paths) &amp; Số ngày Giữ lại:" FontWeight="SemiBold" VerticalAlignment="Center"/>
                         </StackPanel>
 
-                        <DockPanel Grid.Column="1" VerticalAlignment="Center">
-                            <Button x:Name="BtnBrowseRemote" DockPanel.Dock="Right"
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                            <TextBox x:Name="TxtRetentionDays" Width="145" Margin="0,0,10,0"
+                                     Style="{StaticResource MaterialDesignFloatingHintTextBox}"
+                                     materialDesign:HintAssist.Hint="Mặc định (+N ngày)"
+                                     ToolTip="Số ngày giữ lại mặc định cho các thư mục mới (UCDtoFJN mặc định 7 ngày, FJNtoUCD mặc định 14 ngày)"
+                                     PreviewTextInput="NumericTextBox_PreviewTextInput"
+                                     VerticalContentAlignment="Center"/>
+
+                            <Button x:Name="BtnAddRemotePath"
                                     Style="{StaticResource AppOutlinedButtonStyle}"
-                                    Height="32" Padding="12,0" Margin="8,0,0,0"
+                                    Height="32" Padding="10,0" Margin="0,0,8,0"
+                                    Click="BtnAddRemotePath_Click"
+                                    ToolTip="Thêm một dòng thư mục FTP mới để cấu hình số ngày giữ lại riêng">
+                                <StackPanel Orientation="Horizontal">
+                                    <materialDesign:PackIcon Kind="FolderPlusOutline" Width="16" Height="16" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                                    <TextBlock Text="Thêm thư mục" VerticalAlignment="Center" FontSize="12" FontWeight="SemiBold"/>
+                                </StackPanel>
+                            </Button>
+
+                            <Button x:Name="BtnBrowseRemote"
+                                    Style="{StaticResource AppOutlinedButtonStyle}"
+                                    Height="32" Padding="12,0"
                                     Click="BtnBrowseRemote_Click"
-                                    ToolTip="Duyệt cây thư mục trực tiếp trên máy chủ FTP">
+                                    ToolTip="Duyệt cây thư mục trực tiếp trên máy chủ FTP và đặt số ngày giữ lại cho từng thư mục">
                                 <StackPanel Orientation="Horizontal">
                                     <materialDesign:PackIcon Kind="FolderSearchOutline" Width="16" Height="16" VerticalAlignment="Center" Margin="0,0,6,0"/>
                                     <TextBlock Text="Chọn FTP..." VerticalAlignment="Center" FontSize="12" FontWeight="SemiBold"/>
                                 </StackPanel>
                             </Button>
-                            <TextBox x:Name="TxtRemotePaths"
-                                     Style="{StaticResource MaterialDesignFloatingHintTextBox}"
-                                     materialDesign:HintAssist.Hint="Danh sách thư mục FTP cách nhau bởi dấu chấm phẩy (;)"
-                                     ToolTip="Nhiều đường dẫn ngăn cách bởi dấu chấm phẩy (;), ví dụ: /FolderA;/FolderB"/>
-                        </DockPanel>
-                    </Grid>
+                        </StackPanel>
+                    </DockPanel>
+
+                    <!-- Per-Folder Retention DataGrid -->
+                    <DataGrid x:Name="GridRemotePaths"
+                              AutoGenerateColumns="False"
+                              CanUserAddRows="False"
+                              CanUserDeleteRows="False"
+                              CanUserReorderColumns="False"
+                              CanUserSortColumns="False"
+                              HeadersVisibility="Column"
+                              SelectionUnit="FullRow"
+                              GridLinesVisibility="Horizontal"
+                              MinHeight="96" MaxHeight="220"
+                              Margin="0,0,0,6"
+                              materialDesign:DataGridAssist.CellPadding="8,5"
+                              materialDesign:DataGridAssist.ColumnHeaderPadding="8,6"
+                              BorderThickness="1"
+                              BorderBrush="{DynamicResource AppSubtlePanelBorderBrush}">
+                        <DataGrid.Columns>
+                            <DataGridTemplateColumn Header="Thư mục FTP (Remote Path)" Width="*">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <Grid VerticalAlignment="Center">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <materialDesign:PackIcon Kind="FolderOutline" Width="16" Height="16"
+                                                                     Foreground="#FFA000" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                            <TextBox Grid.Column="1"
+                                                     Text="{Binding Path, UpdateSourceTrigger=PropertyChanged}"
+                                                     BorderThickness="0,0,0,1"
+                                                     BorderBrush="{DynamicResource AppSubtlePanelBorderBrush}"
+                                                     Background="Transparent"
+                                                     Padding="2,2"
+                                                     VerticalContentAlignment="Center"
+                                                     FontFamily="Consolas, Segoe UI"
+                                                     FontSize="12.5"
+                                                     LostFocus="RemotePathTextBox_LostFocus"/>
+                                        </Grid>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+
+                            <DataGridTemplateColumn Header="Giữ lại (+N ngày)" Width="185">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Left">
+                                            <Button Content="−" Width="24" Height="24" Padding="0" FontSize="13" FontWeight="Bold"
+                                                    Style="{StaticResource MaterialDesignOutlinedButton}"
+                                                    Click="BtnDecRowRetention_Click" ToolTip="Giảm 1 ngày"/>
+                                            <TextBox Text="{Binding RetentionDaysText, UpdateSourceTrigger=PropertyChanged}"
+                                                     Width="52" Height="26" Margin="6,0" Padding="2,0"
+                                                     HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                                                     FontWeight="Bold" FontSize="12.5"
+                                                     BorderThickness="1"
+                                                     BorderBrush="{DynamicResource AppSubtlePanelBorderBrush}"
+                                                     PreviewTextInput="NumericTextBox_PreviewTextInput"
+                                                     LostFocus="RowRetentionTextBox_LostFocus"
+                                                     ToolTip="Xóa các file trong thư mục này có Ngày hệ thống &gt; Ngày Upload + N ngày"/>
+                                            <Button Content="+" Width="24" Height="24" Padding="0" FontSize="13" FontWeight="Bold"
+                                                    Style="{StaticResource MaterialDesignOutlinedButton}"
+                                                    Click="BtnIncRowRetention_Click" ToolTip="Tăng 1 ngày"/>
+                                            <TextBlock Text="ngày" VerticalAlignment="Center" FontSize="12" Opacity="0.8" Margin="6,0,0,0"/>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+
+                            <DataGridTemplateColumn Header="Xóa" Width="64">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <Button Style="{StaticResource MaterialDesignFlatButton}"
+                                                Width="28" Height="28" Padding="0"
+                                                Foreground="{DynamicResource AppDangerButtonBackground}"
+                                                Click="BtnRemoveRemotePath_Click"
+                                                ToolTip="Xóa thư mục này khỏi danh sách quét">
+                                            <materialDesign:PackIcon Kind="DeleteOutline" Width="17" Height="17"/>
+                                        </Button>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                        </DataGrid.Columns>
+                    </DataGrid>
+
+                    <TextBlock Text="Mẹo: Nhấn 'Chọn FTP...' để chọn thư mục và chỉnh ngày giữ lại trực tiếp trên từng folder. Mặc định gợi ý: UCDtoFJN = 7 ngày, FJNtoUCD = 14 ngày (có thể thay đổi tùy ý)."
+                               FontSize="11.5" Opacity="0.72" FontStyle="Italic" TextWrapping="Wrap" Margin="0,0,0,10"/>
 
                     <Separator Opacity="0.2" Margin="0,0,0,10"/>
 

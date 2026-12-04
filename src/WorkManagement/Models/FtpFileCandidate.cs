@@ -21,6 +21,8 @@ public class FtpFileCandidate : INotifyPropertyChanged
     public long Size { get; set; }
     public double SizeMb => (double)Size / (1024 * 1024);
     public DateTime ModifiedDate { get; set; }
+    public int RetentionDays { get; set; }
+    public string RetentionDaysDisplay => $"+{RetentionDays} ngày";
 
     public string Status
     {
