@@ -1553,7 +1553,7 @@ public partial class MainWindow : Window
             case AppNavView.ProjectManager:
                 TxtCurrentPageTitle.Text = "Quản Lý Dự Án & Dọn Dẹp Workspace";
                 TxtCurrentPageSub.Text = "Quản lý thông tin source folder, kết nối Oracle DB, tự động backup và xóa tuần tự";
-                IconCurrentPage.Kind = MaterialDesignThemes.Wpf.PackIconKind.FolderCogOutline;
+                IconCurrentPage.Kind = MaterialDesignThemes.Wpf.PackIconKind.BriefcaseOutline;
                 ProjectManagerControl.LoadData();
                 break;
 

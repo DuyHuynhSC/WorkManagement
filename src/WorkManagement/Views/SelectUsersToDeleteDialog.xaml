@@ -7,7 +7,7 @@
         WindowStartupLocation="CenterOwner"
         Icon="pack://application:,,,/WorkManagement;component/Assets/app.ico"
         Style="{StaticResource AppWindowStyle}">
-    <Grid Margin="16">
+    <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/> <!-- Header -->
             <RowDefinition Height="Auto"/> <!-- Project Info Card -->
@@ -17,22 +17,22 @@
         </Grid.RowDefinitions>
 
         <!-- ROW 0: HEADER -->
-        <Border Grid.Row="0" Margin="0,0,0,12" Padding="14,10" Background="{DynamicResource AppDangerButtonBackground}" CornerRadius="6">
+        <Border Grid.Row="0" Padding="16,12" Background="{DynamicResource AppDangerButtonBackground}"
+                BorderBrush="{DynamicResource AppDangerButtonBorder}" BorderThickness="0,0,0,1">
             <DockPanel LastChildFill="True">
                 <materialDesign:PackIcon Kind="AccountAlertOutline" Width="28" Height="28"
-                                         Foreground="White" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                         Foreground="{DynamicResource AppDangerButtonForeground}" VerticalAlignment="Center" Margin="0,0,10,0"/>
                 <StackPanel VerticalAlignment="Center">
-                    <TextBlock Text="XÁC NHẬN DANH SÁCH ORACLE USER CẦN XÓA" FontSize="14" FontWeight="Bold" Foreground="White"/>
+                    <TextBlock Text="XÁC NHẬN DANH SÁCH ORACLE USER CẦN XÓA" FontSize="15" FontWeight="Bold"
+                               Foreground="{DynamicResource AppDangerButtonForeground}"/>
                     <TextBlock Text="Đánh dấu chính xác các user bạn muốn xóa. Các user không được chọn sẽ được BẢO TOÀN NGUYÊN VẸN."
-                               FontSize="11" Foreground="White" Opacity="0.95"/>
+                               FontSize="11.5" Foreground="{DynamicResource AppDangerButtonForeground}" Opacity="0.95"/>
                 </StackPanel>
             </DockPanel>
         </Border>
 
         <!-- ROW 1: INFO SUMMARY -->
-        <materialDesign:Card Grid.Row="1" Margin="0,0,0,10" Padding="12,8"
-                             Background="{DynamicResource AppCardBackgroundBrush}"
-                             BorderBrush="{DynamicResource AppSubtlePanelBorderBrush}" BorderThickness="1">
+        <materialDesign:Card Grid.Row="1" Margin="14,12,14,10" Padding="12,8">
             <StackPanel Orientation="Horizontal">
                 <materialDesign:PackIcon Kind="DatabaseOutline" Width="18" Height="18"
                                          Foreground="{DynamicResource AppPrimaryButtonBackground}" VerticalAlignment="Center" Margin="0,0,8,0"/>
@@ -42,7 +42,7 @@
         </materialDesign:Card>
 
         <!-- ROW 2: TOOLBAR CHỌN NHANH -->
-        <DockPanel Grid.Row="2" Margin="0,0,0,8">
+        <DockPanel Grid.Row="2" Margin="14,0,14,8">
             <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
                 <Button Style="{StaticResource AppOutlinedButtonStyle}" Height="28" Padding="8,0" Margin="0,0,6,0" Click="BtnSelectAll_Click" ToolTip="Chọn xóa tất cả">
                     <StackPanel Orientation="Horizontal">
@@ -78,9 +78,7 @@
         </DockPanel>
 
         <!-- ROW 3: USER LIST -->
-        <materialDesign:Card Grid.Row="3" Margin="0,0,0,12" Padding="6"
-                             Background="{DynamicResource AppCardBackgroundBrush}"
-                             BorderBrush="{DynamicResource AppSubtlePanelBorderBrush}" BorderThickness="1">
+        <materialDesign:Card Grid.Row="3" Margin="14,0,14,12" Padding="6">
             <DataGrid x:Name="GridUsers" AutoGenerateColumns="False" CanUserAddRows="False"
                       HeadersVisibility="Column" SelectionUnit="FullRow"
                       GridLinesVisibility="Horizontal"
@@ -99,27 +97,29 @@
         </materialDesign:Card>
 
         <!-- ROW 4: FOOTER ACTIONS -->
-        <Grid Grid.Row="4">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="Auto"/>
-            </Grid.ColumnDefinitions>
+        <Border Grid.Row="4" Style="{StaticResource AppDialogFooterBorderStyle}" Padding="16,10">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
 
-            <TextBlock Grid.Column="0" Text="Cảnh báo: User bị xóa sẽ chạy kèm mệnh đề CASCADE (toàn bộ dữ liệu schema sẽ mất)."
-                       FontSize="11" Foreground="{DynamicResource AppDangerButtonBackground}" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,12,0"/>
+                <TextBlock Grid.Column="0" Text="Cảnh báo: User bị xóa sẽ chạy kèm mệnh đề CASCADE (toàn bộ dữ liệu schema sẽ mất)."
+                           FontSize="11.5" Foreground="{DynamicResource AppDangerButtonBackground}" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,12,0"/>
 
-            <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right">
-                <Button Style="{StaticResource AppOutlinedButtonStyle}"
-                        Height="34" Padding="16,0" Margin="0,0,10,0" IsCancel="True" Content="Hủy Bỏ"/>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right">
+                    <Button Style="{StaticResource AppOutlinedButtonStyle}"
+                            Height="34" Padding="16,0" Margin="0,0,10,0" IsCancel="True" Content="Hủy Bỏ"/>
 
-                <Button x:Name="BtnConfirm" Style="{StaticResource AppDangerButtonStyle}"
-                        Height="34" Padding="18,0" Click="BtnConfirm_Click" IsDefault="True">
-                    <StackPanel Orientation="Horizontal">
-                        <materialDesign:PackIcon Kind="DeleteForeverOutline" Width="18" Height="18" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                        <TextBlock Text="Xác Nhận Xóa User Đã Chọn" FontWeight="Bold" VerticalAlignment="Center"/>
-                    </StackPanel>
-                </Button>
-            </StackPanel>
-        </Grid>
+                    <Button x:Name="BtnConfirm" Style="{StaticResource AppDangerButtonStyle}"
+                            Height="34" Padding="18,0" Click="BtnConfirm_Click" IsDefault="True">
+                        <StackPanel Orientation="Horizontal">
+                            <materialDesign:PackIcon Kind="DeleteForeverOutline" Width="18" Height="18" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                            <TextBlock Text="Xác Nhận Xóa User Đã Chọn" FontWeight="Bold" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </Grid>
+        </Border>
     </Grid>
 </Window>

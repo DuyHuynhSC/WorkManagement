@@ -61,13 +61,13 @@
                             ToolTip="Yêu cầu AI DevOps phân tích câu lệnh tự nhiên (Ctrl + Enter)">
                         <StackPanel Orientation="Horizontal">
                             <materialDesign:PackIcon Kind="RobotOutline" Width="14" Height="14" VerticalAlignment="Center" Margin="0,0,4,0"/>
-                            <TextBlock Text="AI (Ctrl+Enter)" FontSize="10.5" FontWeight="Bold" VerticalAlignment="Center"/>
+                            <TextBlock Text="AI (Ctrl+Enter)" FontSize="11.5" FontWeight="Bold" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Button>
 
                     <Border Grid.Row="0" Grid.Column="3" Background="{DynamicResource AppSubtlePanelBackgroundBrush}"
                             CornerRadius="4" Padding="6,2" VerticalAlignment="Center" Margin="8,0,0,0">
-                        <TextBlock Text="ESC để đóng" FontSize="10.5" Opacity="0.7" FontWeight="SemiBold"
+                        <TextBlock Text="ESC để đóng" FontSize="11" Opacity="0.8" FontWeight="SemiBold"
                                    Foreground="{DynamicResource AppPrimaryTextBrush}"/>
                     </Border>
 
@@ -87,7 +87,7 @@
 
                 <!-- AI DIRECT ANSWER BANNER (If present) -->
                 <Border x:Name="PanelAiCard" Grid.Row="0" Margin="8,6,8,2" Padding="10,8"
-                        Background="{DynamicResource AppSecondarySubtleBackgroundBrush}"
+                        Background="{DynamicResource AppSubtlePanelBackgroundBrush}"
                         BorderBrush="{DynamicResource AppAccentHighlightBrush}"
                         BorderThickness="1" CornerRadius="6" Visibility="Collapsed">
                     <Grid>
@@ -100,13 +100,13 @@
                                 <materialDesign:PackIcon Kind="Sparkles" Width="14" Height="14" Foreground="{DynamicResource AppAccentHighlightBrush}" VerticalAlignment="Center" Margin="0,0,5,0"/>
                                 <TextBlock x:Name="TxtAiCardTitle" Text="AI DevOps Phản Hồi" FontWeight="Bold" FontSize="11.5" Foreground="{DynamicResource AppAccentHighlightBrush}"/>
                             </StackPanel>
-                            <TextBlock x:Name="TxtAiCardContent" Text="..." FontSize="11" TextWrapping="Wrap"
-                                       Foreground="{DynamicResource AppPrimaryTextBrush}" LineHeight="17"/>
+                            <TextBlock x:Name="TxtAiCardContent" Text="..." FontSize="12" TextWrapping="Wrap"
+                                       Foreground="{DynamicResource AppPrimaryTextBrush}" LineHeight="18"/>
                         </StackPanel>
                         <Button x:Name="BtnExecuteAiCard" Grid.Column="1" Style="{StaticResource AppPrimaryButtonStyle}"
-                                Height="26" Padding="8,0" Margin="8,0,0,0" VerticalAlignment="Center"
+                                Height="28" Padding="10,0" Margin="8,0,0,0" VerticalAlignment="Center"
                                 Click="BtnExecuteAiCard_Click" Visibility="Collapsed">
-                            <TextBlock Text="Thực thi" FontSize="10.5" FontWeight="Bold"/>
+                            <TextBlock Text="Thực thi" FontSize="11.5" FontWeight="Bold"/>
                         </Button>
                     </Grid>
                 </Border>
@@ -129,7 +129,7 @@
                             <DockPanel LastChildFill="True">
                                 <Border DockPanel.Dock="Right" Background="{DynamicResource AppSubtlePanelBackgroundBrush}"
                                         CornerRadius="4" Padding="7,2" VerticalAlignment="Center" Margin="8,0,0,0">
-                                    <TextBlock Text="{Binding CategoryBadge}" FontSize="10.5" FontWeight="Bold"
+                                    <TextBlock Text="{Binding CategoryBadge}" FontSize="11" FontWeight="Bold"
                                                Foreground="{DynamicResource AppSectionIconBrush}"/>
                                 </Border>
 
@@ -140,7 +140,7 @@
                                 <StackPanel VerticalAlignment="Center">
                                     <TextBlock Text="{Binding Title}" FontWeight="Bold" FontSize="13"
                                                Foreground="{DynamicResource AppPrimaryTextBrush}" TextTrimming="CharacterEllipsis"/>
-                                    <TextBlock Text="{Binding Subtitle}" FontSize="11" Opacity="0.75"
+                                    <TextBlock Text="{Binding Subtitle}" FontSize="11.5" Opacity="0.82"
                                                Foreground="{DynamicResource AppSecondaryTextBrush}" TextTrimming="CharacterEllipsis"/>
                                 </StackPanel>
                             </DockPanel>
@@ -153,10 +153,10 @@
             <Border Grid.Row="2" Background="{DynamicResource AppSubtlePanelBackgroundBrush}"
                     CornerRadius="0,0,9,9" Padding="14,7" BorderBrush="{DynamicResource AppSubtlePanelBorderBrush}" BorderThickness="0,1,0,0">
                 <DockPanel>
-                    <TextBlock x:Name="TxtResultCount" Text="0 kết quả" FontSize="11" Opacity="0.75"
+                    <TextBlock x:Name="TxtResultCount" Text="0 kết quả" FontSize="11.5" Opacity="0.82"
                                Foreground="{DynamicResource AppPrimaryTextBrush}" VerticalAlignment="Center"/>
                     <TextBlock Text="↑↓ Di chuyển   •   Enter: Thực thi   •   Ctrl+Enter: AI Phân Tích   •   ESC: Đóng"
-                               FontSize="11" Opacity="0.7" HorizontalAlignment="Right" VerticalAlignment="Center"
+                               FontSize="11.5" Opacity="0.8" HorizontalAlignment="Right" VerticalAlignment="Center"
                                Foreground="{DynamicResource AppPrimaryTextBrush}"/>
                 </DockPanel>
             </Border>

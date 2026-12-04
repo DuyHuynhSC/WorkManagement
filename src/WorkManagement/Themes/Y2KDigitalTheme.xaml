@@ -49,6 +49,7 @@
     <SolidColorBrush x:Key="AppSecondaryTextBrush" Color="#C084FC" />
     <SolidColorBrush x:Key="AppSectionIconBrush" Color="#00F0FF" />
     <SolidColorBrush x:Key="AppAccentHighlightBrush" Color="#F43F5E" />
+    <SolidColorBrush x:Key="AppWarningAccentBrush" Color="#FACC15" />
 
     <!-- Subtle Containers (Digital Cyber Console Bar) -->
     <LinearGradientBrush x:Key="AppSubtlePanelBackgroundBrush" StartPoint="0,0" EndPoint="1,0">

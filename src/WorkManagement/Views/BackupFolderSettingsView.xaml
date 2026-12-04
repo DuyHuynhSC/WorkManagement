@@ -5,26 +5,12 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d"
-             d:DesignHeight="720" d:DesignWidth="1050">
+             d:DesignHeight="720" d:DesignWidth="1100">
     <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="14,10,14,14">
-        <StackPanel MaxWidth="1050" HorizontalAlignment="Stretch">
-
-            <!-- HEADER BANNER -->
-            <Border Margin="0,0,0,14" Padding="16,12" Style="{StaticResource AppHeaderBannerStyle}" CornerRadius="6">
-                <DockPanel LastChildFill="True">
-                    <materialDesign:PackIcon Kind="FolderCogOutline" Width="32" Height="32" VerticalAlignment="Center" Margin="0,0,12,0"/>
-                    <StackPanel VerticalAlignment="Center">
-                        <TextBlock Text="CẤU HÌNH THƯ MỤC SAO LƯU &amp; NHẬT KÝ (BACKUP &amp; LOG STORAGE)" FontSize="16" FontWeight="Bold"/>
-                        <TextBlock Text="Thiết lập tập trung đường dẫn lưu trữ các bản sao lưu FTP, mã nguồn dự án và nhật ký hệ thống"
-                                   FontSize="11.5" Opacity="0.9"/>
-                    </StackPanel>
-                </DockPanel>
-            </Border>
+        <StackPanel MaxWidth="1150" HorizontalAlignment="Stretch">
 
             <!-- CARD 1: FTP DELETE BACKUP FOLDER -->
-            <materialDesign:Card Margin="0,0,0,12" Padding="16,14"
-                                 Background="{DynamicResource AppCardBackgroundBrush}"
-                                 BorderBrush="{DynamicResource AppSubtlePanelBorderBrush}" BorderThickness="1">
+            <materialDesign:Card Margin="0,0,0,12" Padding="16,14">
                 <StackPanel>
                     <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
                         <materialDesign:PackIcon Kind="FolderSyncOutline" Width="20" Height="20" VerticalAlignment="Center"
@@ -40,13 +26,14 @@
                         </Grid.ColumnDefinitions>
 
                         <TextBox x:Name="TxtFtpBackupPath" Grid.Column="0" Margin="0,0,10,0"
-                                 Style="{StaticResource MaterialDesignTextBox}"
+                                 Style="{StaticResource MaterialDesignFloatingHintTextBox}"
+                                 materialDesign:HintAssist.Hint="Đường dẫn thư mục sao lưu file trước khi xóa khỏi FTP"
                                  ToolTip="Thư mục sao lưu file trước khi thực hiện xóa khỏi FTP"
-                                 Height="34" FontSize="12.5" VerticalContentAlignment="Center"/>
+                                 FontFamily="Consolas" FontSize="12.5" VerticalContentAlignment="Center"/>
 
                         <Button x:Name="BtnBrowseFtpBackup" Grid.Column="1"
                                 Style="{StaticResource AppOutlinedButtonStyle}"
-                                Height="34" Padding="12,0" Margin="0,0,8,0"
+                                Height="34" Padding="12,0" Margin="0,0,8,0" VerticalAlignment="Bottom"
                                 Click="BtnBrowseFtpBackup_Click"
                                 ToolTip="Duyệt và chọn thư mục trên máy tính">
                             <StackPanel Orientation="Horizontal">
@@ -57,7 +44,7 @@
 
                         <Button x:Name="BtnOpenFtpBackup" Grid.Column="2"
                                 Style="{StaticResource AppOutlinedButtonStyle}"
-                                Height="34" Padding="12,0"
+                                Height="34" Padding="12,0" VerticalAlignment="Bottom"
                                 Click="BtnOpenFtpBackup_Click"
                                 ToolTip="Mở thư mục này trong Windows Explorer">
                             <StackPanel Orientation="Horizontal">
@@ -67,14 +54,13 @@
                         </Button>
                     </Grid>
 
-                    <TextBlock x:Name="TxtFtpDefaultHint" Text="Mặc định: [Thư mục ứng dụng]\Backups" FontSize="11" Opacity="0.65" FontStyle="Italic"/>
+                    <TextBlock x:Name="TxtFtpDefaultHint" Text="Mặc định: [Thư mục ứng dụng]\Backups" FontSize="11.5"
+                               Foreground="{DynamicResource AppSecondaryTextBrush}" FontStyle="Italic"/>
                 </StackPanel>
             </materialDesign:Card>
 
             <!-- CARD 2: PROJECT SOURCE BACKUP FOLDER -->
-            <materialDesign:Card Margin="0,0,0,12" Padding="16,14"
-                                 Background="{DynamicResource AppCardBackgroundBrush}"
-                                 BorderBrush="{DynamicResource AppSubtlePanelBorderBrush}" BorderThickness="1">
+            <materialDesign:Card Margin="0,0,0,12" Padding="16,14">
                 <StackPanel>
                     <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
                         <materialDesign:PackIcon Kind="FolderZipOutline" Width="20" Height="20" VerticalAlignment="Center"
@@ -90,13 +76,14 @@
                         </Grid.ColumnDefinitions>
 
                         <TextBox x:Name="TxtProjectBackupPath" Grid.Column="0" Margin="0,0,10,0"
-                                 Style="{StaticResource MaterialDesignTextBox}"
+                                 Style="{StaticResource MaterialDesignFloatingHintTextBox}"
+                                 materialDesign:HintAssist.Hint="Đường dẫn thư mục sao lưu mã nguồn Q:\ khi dọn dẹp dự án"
                                  ToolTip="Thư mục sao lưu mã nguồn Q:\ khi dọn dẹp hoặc xóa dự án"
-                                 Height="34" FontSize="12.5" VerticalContentAlignment="Center"/>
+                                 FontFamily="Consolas" FontSize="12.5" VerticalContentAlignment="Center"/>
 
                         <Button x:Name="BtnBrowseProjectBackup" Grid.Column="1"
                                 Style="{StaticResource AppOutlinedButtonStyle}"
-                                Height="34" Padding="12,0" Margin="0,0,8,0"
+                                Height="34" Padding="12,0" Margin="0,0,8,0" VerticalAlignment="Bottom"
                                 Click="BtnBrowseProjectBackup_Click"
                                 ToolTip="Duyệt và chọn thư mục trên máy tính">
                             <StackPanel Orientation="Horizontal">
@@ -107,7 +94,7 @@
 
                         <Button x:Name="BtnOpenProjectBackup" Grid.Column="2"
                                 Style="{StaticResource AppOutlinedButtonStyle}"
-                                Height="34" Padding="12,0"
+                                Height="34" Padding="12,0" VerticalAlignment="Bottom"
                                 Click="BtnOpenProjectBackup_Click"
                                 ToolTip="Mở thư mục này trong Windows Explorer">
                             <StackPanel Orientation="Horizontal">
@@ -117,14 +104,13 @@
                         </Button>
                     </Grid>
 
-                    <TextBlock x:Name="TxtProjectDefaultHint" Text="Mặc định: Documents\WorkManagement_Backups" FontSize="11" Opacity="0.65" FontStyle="Italic"/>
+                    <TextBlock x:Name="TxtProjectDefaultHint" Text="Mặc định: Documents\WorkManagement_Backups" FontSize="11.5"
+                               Foreground="{DynamicResource AppSecondaryTextBrush}" FontStyle="Italic"/>
                 </StackPanel>
             </materialDesign:Card>
 
             <!-- CARD 3: APPLICATION LOGS FOLDER -->
-            <materialDesign:Card Margin="0,0,0,14" Padding="16,14"
-                                 Background="{DynamicResource AppCardBackgroundBrush}"
-                                 BorderBrush="{DynamicResource AppSubtlePanelBorderBrush}" BorderThickness="1">
+            <materialDesign:Card Margin="0,0,0,12" Padding="16,14">
                 <StackPanel>
                     <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
                         <materialDesign:PackIcon Kind="FileDocumentOutline" Width="20" Height="20" VerticalAlignment="Center"
@@ -140,13 +126,14 @@
                         </Grid.ColumnDefinitions>
 
                         <TextBox x:Name="TxtLogFolderPath" Grid.Column="0" Margin="0,0,10,0"
-                                 Style="{StaticResource MaterialDesignTextBox}"
+                                 Style="{StaticResource MaterialDesignFloatingHintTextBox}"
+                                 materialDesign:HintAssist.Hint="Đường dẫn thư mục ghi nhật ký (logs) của hệ thống"
                                  ToolTip="Thư mục ghi nhật ký (log) của hệ thống"
-                                 Height="34" FontSize="12.5" VerticalContentAlignment="Center"/>
+                                 FontFamily="Consolas" FontSize="12.5" VerticalContentAlignment="Center"/>
 
                         <Button x:Name="BtnBrowseLogFolder" Grid.Column="1"
                                 Style="{StaticResource AppOutlinedButtonStyle}"
-                                Height="34" Padding="12,0" Margin="0,0,8,0"
+                                Height="34" Padding="12,0" Margin="0,0,8,0" VerticalAlignment="Bottom"
                                 Click="BtnBrowseLogFolder_Click"
                                 ToolTip="Duyệt và chọn thư mục trên máy tính">
                             <StackPanel Orientation="Horizontal">
@@ -157,7 +144,7 @@
 
                         <Button x:Name="BtnOpenLogFolder" Grid.Column="2"
                                 Style="{StaticResource AppOutlinedButtonStyle}"
-                                Height="34" Padding="12,0"
+                                Height="34" Padding="12,0" VerticalAlignment="Bottom"
                                 Click="BtnOpenLogFolder_Click"
                                 ToolTip="Mở thư mục này trong Windows Explorer">
                             <StackPanel Orientation="Horizontal">
@@ -167,7 +154,8 @@
                         </Button>
                     </Grid>
 
-                    <TextBlock x:Name="TxtLogDefaultHint" Text="Mặc định: [Thư mục ứng dụng]\logs" FontSize="11" Opacity="0.65" FontStyle="Italic"/>
+                    <TextBlock x:Name="TxtLogDefaultHint" Text="Mặc định: [Thư mục ứng dụng]\logs" FontSize="11.5"
+                               Foreground="{DynamicResource AppSecondaryTextBrush}" FontStyle="Italic"/>
                 </StackPanel>
             </materialDesign:Card>
 
@@ -180,7 +168,7 @@
                             ToolTip="Khôi phục lại toàn bộ đường dẫn về giá trị mặc định ban đầu">
                         <StackPanel Orientation="Horizontal">
                             <materialDesign:PackIcon Kind="Restore" Width="18" Height="18" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                            <TextBlock Text="Khôi Phục Mặc Định" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                            <TextBlock Text="Khôi Phục Mặc Định" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Button>
 
@@ -193,7 +181,7 @@
                                 ToolTip="Lưu cấu hình thư mục sao lưu và nhật ký vào hệ thống">
                             <StackPanel Orientation="Horizontal">
                                 <materialDesign:PackIcon Kind="ContentSaveCheck" Width="18" Height="18" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                                <TextBlock Text="Lưu Cấu Hình Thư Mục" FontSize="13" FontWeight="Bold" VerticalAlignment="Center"/>
+                                <TextBlock Text="Lưu Cấu Hình Thư Mục" FontSize="12.5" FontWeight="Bold" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Button>
                     </StackPanel>

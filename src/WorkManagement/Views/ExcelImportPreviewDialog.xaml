@@ -33,30 +33,32 @@
         <Border Grid.Row="1" Style="{StaticResource AppSubtleToolbarBorderStyle}" Margin="14,10,14,6" Padding="12,8">
             <DockPanel LastChildFill="True">
                 <!-- Conflict Mode (Right-aligned) -->
-                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,2,0,2">
                     <TextBlock Text="Khi trùng IP/Tên máy:" VerticalAlignment="Center" FontWeight="SemiBold"
-                               Foreground="{DynamicResource AppPrimaryTextBrush}" Margin="0,0,12,0"/>
-                    <RadioButton x:Name="RbOverwrite" Content="Ghi đè" IsChecked="True" Margin="0,0,12,0"
+                               Foreground="{DynamicResource AppPrimaryTextBrush}" Margin="0,0,10,0"/>
+                    <RadioButton x:Name="RbOverwrite" Content="Ghi đè" IsChecked="True" Margin="0,0,10,0"
                                  Foreground="{DynamicResource AppPrimaryTextBrush}"/>
-                    <RadioButton x:Name="RbSkip" Content="Bỏ qua" Margin="0,0,12,0"
+                    <RadioButton x:Name="RbSkip" Content="Bỏ qua" Margin="0,0,10,0"
                                  Foreground="{DynamicResource AppPrimaryTextBrush}"/>
                     <RadioButton x:Name="RbAppend" Content="Thêm tất cả"
                                  Foreground="{DynamicResource AppPrimaryTextBrush}"/>
                 </StackPanel>
 
-                <!-- Sheet Selector (Left-aligned) -->
-                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,16,0">
-                    <materialDesign:PackIcon Kind="TableMultiple" Width="20" Height="20" VerticalAlignment="Center" Margin="0,0,6,0"
-                                             Foreground="{DynamicResource AppSectionIconBrush}"/>
-                    <TextBlock Text="Chọn Sheet:" VerticalAlignment="Center" FontWeight="SemiBold"
-                               Foreground="{DynamicResource AppPrimaryTextBrush}" Margin="0,0,8,0"/>
-                    <ComboBox x:Name="CboSheets" Width="250" Height="32" VerticalAlignment="Center"
-                              DisplayMemberPath="DisplayText" SelectionChanged="CboSheets_SelectionChanged"
-                              Style="{StaticResource MaterialDesignOutlinedComboBox}" Margin="0,0,10,0"/>
+                <!-- Sheet Selector (Left-aligned, responsive WrapPanel) -->
+                <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,2,10,2">
+                        <materialDesign:PackIcon Kind="TableMultiple" Width="20" Height="20" VerticalAlignment="Center" Margin="0,0,6,0"
+                                                 Foreground="{DynamicResource AppSectionIconBrush}"/>
+                        <TextBlock Text="Chọn Sheet:" VerticalAlignment="Center" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource AppPrimaryTextBrush}" Margin="0,0,8,0"/>
+                        <ComboBox x:Name="CboSheets" Width="220" Height="32" VerticalAlignment="Center"
+                                  DisplayMemberPath="DisplayText" SelectionChanged="CboSheets_SelectionChanged"
+                                  Style="{StaticResource MaterialDesignOutlinedComboBox}"/>
+                    </StackPanel>
 
                     <!-- Nút lọc người kiểm tra -->
                     <Button x:Name="BtnFilterTester" Style="{StaticResource AppOutlinedButtonStyle}"
-                            Height="32" Padding="10,0" Click="BtnFilterTester_Click"
+                            Height="32" Padding="10,0" Margin="0,2,8,2" Click="BtnFilterTester_Click"
                             ToolTip="Mở màn hình chọn danh sách Người kiểm tra cần import">
                         <StackPanel Orientation="Horizontal">
                             <materialDesign:PackIcon Kind="AccountFilterOutline" Width="16" Height="16" VerticalAlignment="Center" Margin="0,0,5,0"
@@ -67,7 +69,7 @@
 
                     <!-- Nút AI Gợi ý Map Cột -->
                     <Button x:Name="BtnAiMapColumns" Style="{StaticResource AppOutlinedButtonStyle}"
-                            Height="32" Padding="10,0" Margin="8,0,0,0" Click="BtnAiMapColumns_Click"
+                            Height="32" Padding="10,0" Margin="0,2,8,2" Click="BtnAiMapColumns_Click"
                             ToolTip="Sử dụng AI Model nội bộ để phân tích và ánh xạ lại các cột của sheet hiện tại">
                         <StackPanel Orientation="Horizontal">
                             <materialDesign:PackIcon Kind="AutoFix" Width="16" Height="16" VerticalAlignment="Center" Margin="0,0,5,0"
@@ -76,8 +78,8 @@
                         </StackPanel>
                     </Button>
                     <ProgressBar x:Name="AiMappingBusyBar" IsIndeterminate="True" Width="60" Height="4"
-                                 Visibility="Collapsed" Margin="8,0,0,0" VerticalAlignment="Center"/>
-                </StackPanel>
+                                 Visibility="Collapsed" Margin="0,2,8,2" VerticalAlignment="Center"/>
+                </WrapPanel>
             </DockPanel>
         </Border>
 
@@ -120,9 +122,9 @@
                            FontSize="12" Foreground="{DynamicResource AppSecondaryTextBrush}"/>
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                     <Button x:Name="BtnCancel" Style="{StaticResource AppOutlinedButtonStyle}"
-                            Height="34" Width="90" Margin="0,0,8,0" Click="BtnCancel_Click" Content="Hủy"/>
+                            Height="34" Width="90" Margin="0,0,8,0" IsCancel="True" Click="BtnCancel_Click" Content="Hủy"/>
                     <Button x:Name="BtnConfirm" Style="{StaticResource AppSuccessButtonStyle}"
-                            Height="34" Padding="16,0" Click="BtnConfirm_Click">
+                            Height="34" Padding="16,0" IsDefault="True" Click="BtnConfirm_Click">
                         <StackPanel Orientation="Horizontal">
                             <materialDesign:PackIcon Kind="DatabaseImportOutline" Width="18" Height="18" VerticalAlignment="Center" Margin="0,0,6,0"/>
                             <TextBlock Text="Xác Nhận Import Vào Hệ Thống" FontWeight="SemiBold" VerticalAlignment="Center"/>

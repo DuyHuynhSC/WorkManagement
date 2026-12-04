@@ -267,7 +267,7 @@
                                                 <ColumnDefinition Width="*"/>
                                             </Grid.ColumnDefinitions>
                                             <materialDesign:PackIcon Kind="FolderOutline" Width="16" Height="16"
-                                                                     Foreground="#FFA000" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                                                     Foreground="{DynamicResource AppWarningAccentBrush}" VerticalAlignment="Center" Margin="0,0,8,0"/>
                                             <TextBox Grid.Column="1"
                                                      Text="{Binding Path, UpdateSourceTrigger=PropertyChanged}"
                                                      BorderThickness="0,0,0,1"

@@ -186,7 +186,8 @@
 
         <!-- MAIN DATAGRID -->
         <materialDesign:Card Grid.Row="1" Padding="6">
-            <DataGrid x:Name="GridProjects" AutoGenerateColumns="False" CanUserAddRows="False"
+            <Grid>
+                <DataGrid x:Name="GridProjects" AutoGenerateColumns="False" CanUserAddRows="False"
                       IsReadOnly="True" HeadersVisibility="Column" SelectionMode="Single"
                       Background="{DynamicResource AppCardBackgroundBrush}"
                       Foreground="{DynamicResource AppPrimaryTextBrush}"
@@ -353,7 +354,7 @@
                             <DataTemplate>
                                 <DockPanel LastChildFill="True">
                                     <Button Style="{StaticResource MaterialDesignFlatButton}"
-                                            DockPanel.Dock="Left" Width="22" Height="22" Padding="0" Margin="0,0,6,0"
+                                            DockPanel.Dock="Left" Width="24" Height="24" Padding="0" Margin="0,0,6,0"
                                             VerticalAlignment="Center" Cursor="Hand"
                                             Click="BtnProjectInfo_Click"
                                             ToolTip="Xem Giải thích thêm &amp; Ghi chú">
@@ -618,7 +619,27 @@
                         </DataGridTextColumn.Header>
                     </DataGridTextColumn>
                 </DataGrid.Columns>
-            </DataGrid>
+                </DataGrid>
+
+                <!-- Empty State Overlay -->
+                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" IsHitTestVisible="False">
+                    <StackPanel.Style>
+                        <Style TargetType="StackPanel">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Items.Count, ElementName=GridProjects}" Value="0">
+                                    <Setter Property="Visibility" Value="Visible"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </StackPanel.Style>
+                    <materialDesign:PackIcon Kind="BriefcaseRemoveOutline" Width="38" Height="38" HorizontalAlignment="Center"
+                                             Foreground="{DynamicResource AppSecondaryTextBrush}" Opacity="0.45" Margin="0,0,0,8"/>
+                    <TextBlock Text="Không có dự án nào phù hợp (Nhấn 'Thêm Dự Án' hoặc 'Import Excel', hoặc xóa bộ lọc)"
+                               FontSize="12.5" FontWeight="SemiBold"
+                               Foreground="{DynamicResource AppSecondaryTextBrush}" Opacity="0.8" HorizontalAlignment="Center"/>
+                </StackPanel>
+            </Grid>
         </materialDesign:Card>
 
         <!-- STATUS BAR -->

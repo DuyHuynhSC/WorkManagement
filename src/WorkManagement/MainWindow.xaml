@@ -56,8 +56,8 @@
                 <!-- DOCK NAVIGATION MENU ITEMS -->
                 <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="10,0">
                     <StackPanel>
-                        <TextBlock Text="CHỨC NĂNG CHÍNH" FontSize="10" FontWeight="Bold" Margin="10,16,0,10"
-                                   Foreground="{DynamicResource AppHeaderForegroundBrush}" Opacity="0.7"/>
+                        <TextBlock Text="CHỨC NĂNG CHÍNH" FontSize="11" FontWeight="Bold" Margin="10,16,0,10"
+                                   Foreground="{DynamicResource AppHeaderForegroundBrush}" Opacity="0.8"/>
 
                         <!-- NAV 0: DASHBOARD & AUDIT -->
                         <Button x:Name="NavBtnDashboard" Style="{StaticResource AppNavButtonInactiveStyle}"
@@ -94,7 +94,7 @@
                                 Height="40" Margin="0,0,0,6" HorizontalContentAlignment="Left" Padding="12,0"
                                 Click="NavBtnProject_Click">
                             <StackPanel Orientation="Horizontal">
-                                <materialDesign:PackIcon Kind="FolderCogOutline" Width="18" Height="18" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                <materialDesign:PackIcon Kind="BriefcaseOutline" Width="18" Height="18" VerticalAlignment="Center" Margin="0,0,10,0"/>
                                 <TextBlock Text="Quản Lý Dự Án" FontWeight="SemiBold" FontSize="13" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Button>
@@ -121,8 +121,8 @@
 
                         <Separator Margin="6,2,6,14" Background="{DynamicResource AppHeaderPillBorderBrush}"/>
 
-                        <TextBlock Text="CẤU HÌNH &amp; KẾT NỐI" FontSize="10" FontWeight="Bold" Margin="10,4,0,10"
-                                   Foreground="{DynamicResource AppHeaderForegroundBrush}" Opacity="0.7"/>
+                        <TextBlock Text="CẤU HÌNH &amp; KẾT NỐI" FontSize="11" FontWeight="Bold" Margin="10,4,0,10"
+                                   Foreground="{DynamicResource AppHeaderForegroundBrush}" Opacity="0.8"/>
 
                         <!-- CONFIG FTP BUTTON -->
                         <Button x:Name="BtnOpenConnectionSettings" Style="{StaticResource AppNavButtonInactiveStyle}"
@@ -302,10 +302,25 @@
                                             <RowDefinition Height="Auto"/>
                                         </Grid.RowDefinitions>
 
-                                        <DockPanel Grid.Row="0">
-                                            <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
+                                        <DockPanel Grid.Row="0" LastChildFill="True">
+                                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="8,2,0,2">
+                                                <Button Style="{StaticResource AppOutlinedButtonStyle}" Height="32" Padding="10,0" Margin="0,0,6,0" Click="BtnSelectAll_Click">
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <materialDesign:PackIcon Kind="CheckboxMultipleMarkedOutline" Width="15" Height="15" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                                                        <TextBlock Text="Chọn tất cả" VerticalAlignment="Center" FontSize="12" FontWeight="SemiBold"/>
+                                                    </StackPanel>
+                                                </Button>
+                                                <Button Style="{StaticResource AppOutlinedButtonStyle}" Height="32" Padding="10,0" Click="BtnUnselectAll_Click">
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <materialDesign:PackIcon Kind="CheckboxMultipleBlankOutline" Width="15" Height="15" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                                                        <TextBlock Text="Bỏ chọn tất cả" VerticalAlignment="Center" FontSize="12" FontWeight="SemiBold"/>
+                                                    </StackPanel>
+                                                </Button>
+                                            </StackPanel>
+
+                                            <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
                                                 <Button x:Name="BtnSelectScanProfiles" Style="{StaticResource AppOutlinedButtonStyle}"
-                                                        Height="34" Padding="12,0" Margin="0,0,8,0" Click="BtnSelectScanProfiles_Click"
+                                                        Height="34" Padding="12,0" Margin="0,2,8,2" Click="BtnSelectScanProfiles_Click"
                                                         ToolTip="Chọn một hoặc nhiều Site Profile để quét cùng lúc">
                                                     <StackPanel Orientation="Horizontal">
                                                         <materialDesign:PackIcon Kind="ServerNetwork" Width="17" Height="17" VerticalAlignment="Center" Margin="0,0,5,0"/>
@@ -314,7 +329,7 @@
                                                 </Button>
 
                                                 <Button x:Name="BtnPreview" Style="{StaticResource AppPrimaryButtonStyle}"
-                                                        Height="34" Padding="14,0" Margin="0,0,8,0" Click="BtnPreview_Click">
+                                                        Height="34" Padding="14,0" Margin="0,2,8,2" Click="BtnPreview_Click">
                                                     <StackPanel Orientation="Horizontal">
                                                         <materialDesign:PackIcon Kind="FileSearchOutline" Width="17" Height="17" VerticalAlignment="Center" Margin="0,0,5,0"/>
                                                         <TextBlock Text="Xem Trước (Preview)" VerticalAlignment="Center" FontWeight="Bold"/>
@@ -322,7 +337,7 @@
                                                 </Button>
 
                                                 <Button x:Name="BtnSendPreviewEmail" Style="{StaticResource AppOutlinedButtonStyle}"
-                                                        Height="34" Padding="12,0" Margin="0,0,8,0" Click="BtnSendPreviewEmail_Click"
+                                                        Height="34" Padding="12,0" Margin="0,2,8,2" Click="BtnSendPreviewEmail_Click"
                                                         ToolTip="Gửi kết quả Xem trước qua Email cho danh sách thành viên">
                                                     <StackPanel Orientation="Horizontal">
                                                         <materialDesign:PackIcon Kind="EmailFastOutline" Width="17" Height="17" VerticalAlignment="Center" Margin="0,0,5,0"/>
@@ -331,28 +346,13 @@
                                                 </Button>
 
                                                 <Button x:Name="BtnExecuteDelete" Style="{StaticResource AppDangerButtonStyle}"
-                                                        Height="34" Padding="14,0" Click="BtnExecuteDelete_Click">
+                                                        Height="34" Padding="14,0" Margin="0,2,8,2" Click="BtnExecuteDelete_Click">
                                                     <StackPanel Orientation="Horizontal">
                                                         <materialDesign:PackIcon Kind="DeleteSweepOutline" Width="18" Height="18" VerticalAlignment="Center" Margin="0,0,5,0"/>
                                                         <TextBlock Text="Thực Hiện Backup &amp; Xóa" VerticalAlignment="Center" FontWeight="Bold"/>
                                                     </StackPanel>
                                                 </Button>
-                                            </StackPanel>
-
-                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                                                <Button Style="{StaticResource AppOutlinedButtonStyle}" Height="30" Padding="10,0" Margin="0,0,6,0" Click="BtnSelectAll_Click">
-                                                    <StackPanel Orientation="Horizontal">
-                                                        <materialDesign:PackIcon Kind="CheckboxMultipleMarkedOutline" Width="15" Height="15" VerticalAlignment="Center" Margin="0,0,5,0"/>
-                                                        <TextBlock Text="Chọn tất cả" VerticalAlignment="Center" FontSize="12" FontWeight="SemiBold"/>
-                                                    </StackPanel>
-                                                </Button>
-                                                <Button Style="{StaticResource AppOutlinedButtonStyle}" Height="30" Padding="10,0" Click="BtnUnselectAll_Click">
-                                                    <StackPanel Orientation="Horizontal">
-                                                        <materialDesign:PackIcon Kind="CheckboxMultipleBlankOutline" Width="15" Height="15" VerticalAlignment="Center" Margin="0,0,5,0"/>
-                                                        <TextBlock Text="Bỏ chọn tất cả" VerticalAlignment="Center" FontSize="12" FontWeight="SemiBold"/>
-                                                    </StackPanel>
-                                                </Button>
-                                            </StackPanel>
+                                            </WrapPanel>
                                         </DockPanel>
 
                                         <ProgressBar x:Name="BusyProgressBar" Grid.Row="1" IsIndeterminate="True"
@@ -408,7 +408,7 @@
                                             <materialDesign:PackIcon Kind="FolderSearchOutline" Width="36" Height="36"
                                                                      Foreground="{DynamicResource AppSecondaryTextBrush}" Opacity="0.45"
                                                                      HorizontalAlignment="Center" Margin="0,0,0,6"/>
-                                            <TextBlock Text="Chưa có dữ liệu quét (Nhấn '1. Quét Tìm Dữ Liệu' để kiểm tra các thư mục FTP)"
+                                            <TextBlock Text="Chưa có dữ liệu quét (Nhấn 'Xem Trước (Preview)' để kiểm tra các thư mục FTP)"
                                                        FontSize="12" FontWeight="SemiBold"
                                                        Foreground="{DynamicResource AppSecondaryTextBrush}" Opacity="0.7"
                                                        HorizontalAlignment="Center"/>
@@ -440,7 +440,7 @@
                                             <!-- Site Profile Picker (Left) -->
                                             <Border DockPanel.Dock="Left" Background="{DynamicResource AppCardBackgroundBrush}"
                                                     TextElement.Foreground="{DynamicResource AppPrimaryTextBrush}"
-                                                    BorderBrush="{DynamicResource AppHeaderPillBorderBrush}" BorderThickness="1"
+                                                    BorderBrush="{DynamicResource AppSubtlePanelBorderBrush}" BorderThickness="1"
                                                     CornerRadius="6" Padding="8,2" Margin="0,0,10,0">
                                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                                     <materialDesign:PackIcon Kind="ServerNetwork" Width="17" Height="17" VerticalAlignment="Center"
@@ -514,76 +514,11 @@
                                             <RowDefinition Height="Auto"/>
                                         </Grid.RowDefinitions>
 
-                                        <DockPanel Grid.Row="0">
-                                            <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
-                                                <Button x:Name="BtnFmUploadFile" Style="{StaticResource AppPrimaryButtonStyle}"
-                                                        Height="32" Padding="12,0" Margin="0,0,6,0" Click="BtnFmUploadFile_Click"
-                                                        ToolTip="Tải một hoặc nhiều file từ máy tính lên FTP">
-                                                    <StackPanel Orientation="Horizontal">
-                                                        <materialDesign:PackIcon Kind="UploadOutline" Width="16" Height="16" VerticalAlignment="Center" Margin="0,0,5,0"/>
-                                                        <TextBlock Text="Tải Lên File" FontSize="12" FontWeight="Bold" VerticalAlignment="Center"/>
-                                                    </StackPanel>
-                                                </Button>
-
-                                                <Button x:Name="BtnFmUploadFolder" Style="{StaticResource AppOutlinedButtonStyle}"
-                                                        Height="32" Padding="12,0" Margin="0,0,6,0" Click="BtnFmUploadFolder_Click"
-                                                        ToolTip="Tải nguyên thư mục từ máy tính lên FTP">
-                                                    <StackPanel Orientation="Horizontal">
-                                                        <materialDesign:PackIcon Kind="FolderUploadOutline" Width="16" Height="16" VerticalAlignment="Center" Margin="0,0,5,0"/>
-                                                        <TextBlock Text="Tải Lên Thư Mục" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                                                    </StackPanel>
-                                                </Button>
-
-                                                <Button x:Name="BtnFmDownload" Style="{StaticResource AppOutlinedButtonStyle}"
-                                                        Height="32" Padding="12,0" Margin="0,0,6,0" Click="BtnFmDownload_Click"
-                                                        ToolTip="Tải các file/thư mục được chọn về máy tính">
-                                                    <StackPanel Orientation="Horizontal">
-                                                        <materialDesign:PackIcon Kind="DownloadOutline" Width="16" Height="16" VerticalAlignment="Center" Margin="0,0,5,0"/>
-                                                        <TextBlock Text="Tải Về Máy" FontSize="12" FontWeight="Bold" VerticalAlignment="Center"/>
-                                                    </StackPanel>
-                                                </Button>
-
-                                                <Button x:Name="BtnFmReveal" Style="{StaticResource AppOutlinedButtonStyle}"
-                                                        Height="32" Padding="12,0" Margin="0,0,6,0" Click="BtnFmReveal_Click"
-                                                        ToolTip="Mở thư mục chứa file vừa tải về trên máy tính (Reveal in File Explorer)">
-                                                    <StackPanel Orientation="Horizontal">
-                                                        <materialDesign:PackIcon Kind="FolderOpenOutline" Width="16" Height="16" VerticalAlignment="Center" Margin="0,0,5,0"/>
-                                                        <TextBlock Text="Reveal" FontSize="12" FontWeight="Bold" VerticalAlignment="Center"/>
-                                                    </StackPanel>
-                                                </Button>
-
-                                                <Button x:Name="BtnFmView" Style="{StaticResource AppOutlinedButtonStyle}"
-                                                        Height="32" Padding="12,0" Margin="0,0,6,0" Click="BtnFmView_Click"
-                                                        ToolTip="Xem nội dung file (hỗ trợ file văn bản, code, log, ảnh hoặc mở bằng app mặc định)">
-                                                    <StackPanel Orientation="Horizontal">
-                                                        <materialDesign:PackIcon Kind="EyeOutline" Width="16" Height="16" VerticalAlignment="Center" Margin="0,0,5,0"/>
-                                                        <TextBlock Text="Xem File" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                                                    </StackPanel>
-                                                </Button>
-
-                                                <Button x:Name="BtnFmNewFolder" Style="{StaticResource AppOutlinedButtonStyle}"
-                                                        Height="32" Padding="12,0" Margin="0,0,6,0" Click="BtnFmNewFolder_Click"
-                                                        ToolTip="Tạo một thư mục mới tại đường dẫn FTP hiện tại">
-                                                    <StackPanel Orientation="Horizontal">
-                                                        <materialDesign:PackIcon Kind="FolderPlusOutline" Width="16" Height="16" VerticalAlignment="Center" Margin="0,0,5,0"/>
-                                                        <TextBlock Text="Tạo Thư Mục" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                                                    </StackPanel>
-                                                </Button>
-
-                                                <Button x:Name="BtnFmDelete" Style="{StaticResource AppDangerButtonStyle}"
-                                                        Height="32" Padding="12,0" Margin="0,0,6,0" Click="BtnFmDelete_Click"
-                                                        ToolTip="Xóa các mục đã chọn trên FTP">
-                                                    <StackPanel Orientation="Horizontal">
-                                                        <materialDesign:PackIcon Kind="DeleteOutline" Width="16" Height="16" VerticalAlignment="Center" Margin="0,0,5,0"/>
-                                                        <TextBlock Text="Xóa" FontSize="12" FontWeight="Bold" VerticalAlignment="Center"/>
-                                                    </StackPanel>
-                                                </Button>
-                                            </StackPanel>
-
-                                            <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                        <DockPanel Grid.Row="0" LastChildFill="True">
+                                            <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="8,2,0,2">
                                                 <!-- Search Filter -->
                                                 <Border Background="{DynamicResource AppCardBackgroundBrush}" BorderBrush="{DynamicResource AppSubtlePanelBorderBrush}" BorderThickness="1"
-                                                        CornerRadius="4" Padding="6,2" Margin="0,0,8,0">
+                                                        CornerRadius="6" Padding="6,2" Margin="0,0,6,0">
                                                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                                         <materialDesign:PackIcon Kind="Magnify" Width="16" Height="16" Opacity="0.6" VerticalAlignment="Center" Margin="0,0,4,0"/>
                                                         <TextBox x:Name="TxtFmFilter" Width="130" BorderThickness="0" Background="Transparent"
@@ -602,6 +537,71 @@
                                                     <materialDesign:PackIcon Kind="CheckboxMultipleBlankOutline" Width="15" Height="15"/>
                                                 </Button>
                                             </StackPanel>
+
+                                            <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                <Button x:Name="BtnFmUploadFile" Style="{StaticResource AppPrimaryButtonStyle}"
+                                                        Height="32" Padding="12,0" Margin="0,2,6,2" Click="BtnFmUploadFile_Click"
+                                                        ToolTip="Tải một hoặc nhiều file từ máy tính lên FTP">
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <materialDesign:PackIcon Kind="UploadOutline" Width="16" Height="16" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                                                        <TextBlock Text="Tải Lên File" FontSize="12" FontWeight="Bold" VerticalAlignment="Center"/>
+                                                    </StackPanel>
+                                                </Button>
+
+                                                <Button x:Name="BtnFmUploadFolder" Style="{StaticResource AppOutlinedButtonStyle}"
+                                                        Height="32" Padding="12,0" Margin="0,2,6,2" Click="BtnFmUploadFolder_Click"
+                                                        ToolTip="Tải nguyên thư mục từ máy tính lên FTP">
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <materialDesign:PackIcon Kind="FolderUploadOutline" Width="16" Height="16" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                                                        <TextBlock Text="Tải Lên Thư Mục" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                                    </StackPanel>
+                                                </Button>
+
+                                                <Button x:Name="BtnFmDownload" Style="{StaticResource AppOutlinedButtonStyle}"
+                                                        Height="32" Padding="12,0" Margin="0,2,6,2" Click="BtnFmDownload_Click"
+                                                        ToolTip="Tải các file/thư mục được chọn về máy tính">
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <materialDesign:PackIcon Kind="DownloadOutline" Width="16" Height="16" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                                                        <TextBlock Text="Tải Về Máy" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                                    </StackPanel>
+                                                </Button>
+
+                                                <Button x:Name="BtnFmReveal" Style="{StaticResource AppOutlinedButtonStyle}"
+                                                        Height="32" Padding="12,0" Margin="0,2,6,2" Click="BtnFmReveal_Click"
+                                                        ToolTip="Mở thư mục chứa file vừa tải về trên máy tính (Reveal in File Explorer)">
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <materialDesign:PackIcon Kind="FolderOpenOutline" Width="16" Height="16" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                                                        <TextBlock Text="Reveal" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                                    </StackPanel>
+                                                </Button>
+
+                                                <Button x:Name="BtnFmView" Style="{StaticResource AppOutlinedButtonStyle}"
+                                                        Height="32" Padding="12,0" Margin="0,2,6,2" Click="BtnFmView_Click"
+                                                        ToolTip="Xem nội dung file (hỗ trợ file văn bản, code, log, ảnh hoặc mở bằng app mặc định)">
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <materialDesign:PackIcon Kind="EyeOutline" Width="16" Height="16" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                                                        <TextBlock Text="Xem File" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                                    </StackPanel>
+                                                </Button>
+
+                                                <Button x:Name="BtnFmNewFolder" Style="{StaticResource AppOutlinedButtonStyle}"
+                                                        Height="32" Padding="12,0" Margin="0,2,6,2" Click="BtnFmNewFolder_Click"
+                                                        ToolTip="Tạo một thư mục mới tại đường dẫn FTP hiện tại">
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <materialDesign:PackIcon Kind="FolderPlusOutline" Width="16" Height="16" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                                                        <TextBlock Text="Tạo Thư Mục" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                                    </StackPanel>
+                                                </Button>
+
+                                                <Button x:Name="BtnFmDelete" Style="{StaticResource AppDangerButtonStyle}"
+                                                        Height="32" Padding="12,0" Margin="0,2,6,2" Click="BtnFmDelete_Click"
+                                                        ToolTip="Xóa các mục đã chọn trên FTP">
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <materialDesign:PackIcon Kind="DeleteOutline" Width="16" Height="16" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                                                        <TextBlock Text="Xóa" FontSize="12" FontWeight="Bold" VerticalAlignment="Center"/>
+                                                    </StackPanel>
+                                                </Button>
+                                            </WrapPanel>
                                         </DockPanel>
 
                                         <ProgressBar x:Name="FmProgressBar" Grid.Row="1" IsIndeterminate="True"
@@ -698,6 +698,27 @@
                                             <DataGridTextColumn Header="Trạng Thái" Binding="{Binding Status}" Width="140" IsReadOnly="True"/>
                                         </DataGrid.Columns>
                                     </DataGrid>
+
+                                    <!-- Empty State Overlay for File Manager -->
+                                    <StackPanel Grid.Row="2" VerticalAlignment="Center" HorizontalAlignment="Center" IsHitTestVisible="False">
+                                        <StackPanel.Style>
+                                            <Style TargetType="StackPanel">
+                                                <Setter Property="Visibility" Value="Collapsed"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding Items.Count, ElementName=GridFileManager}" Value="0">
+                                                        <Setter Property="Visibility" Value="Visible"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </StackPanel.Style>
+                                        <materialDesign:PackIcon Kind="FolderOpenOutline" Width="36" Height="36"
+                                                                 Foreground="{DynamicResource AppSecondaryTextBrush}" Opacity="0.45"
+                                                                 HorizontalAlignment="Center" Margin="0,0,0,6"/>
+                                        <TextBlock Text="Thư mục trống hoặc chưa tải danh sách (Nhấn 'Làm Mới' để kết nối FTP)"
+                                                   FontSize="12" FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource AppSecondaryTextBrush}" Opacity="0.75"
+                                                   HorizontalAlignment="Center"/>
+                                    </StackPanel>
 
                                     <!-- ROW 3: FOOTER SUMMARY -->
                                     <Border Grid.Row="3" Style="{StaticResource AppSubtleToolbarBorderStyle}" Padding="8,4" Margin="0,4,0,0">

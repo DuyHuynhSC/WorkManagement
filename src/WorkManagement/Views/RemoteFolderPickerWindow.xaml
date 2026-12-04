@@ -71,7 +71,7 @@
                                 </StackPanel.Style>
 
                                 <TextBlock Text="Giữ lại:" VerticalAlignment="Center" FontSize="11.5" Opacity="0.8" Margin="0,0,6,0"/>
-                                <Button Content="−" Width="22" Height="22" Padding="0" FontSize="13" FontWeight="Bold"
+                                <Button Content="−" Width="24" Height="24" Padding="0" FontSize="13" FontWeight="Bold"
                                         Style="{StaticResource MaterialDesignOutlinedButton}"
                                         Click="BtnDecNodeRetention_Click" ToolTip="Giảm 1 ngày"/>
                                 <TextBox Text="{Binding RetentionDaysText, UpdateSourceTrigger=PropertyChanged}"
@@ -83,7 +83,7 @@
                                          PreviewTextInput="NumericTextBox_PreviewTextInput"
                                          LostFocus="RetentionTextBox_LostFocus"
                                          ToolTip="Số ngày giữ lại (+N ngày) cho thư mục này"/>
-                                <Button Content="+" Width="22" Height="22" Padding="0" FontSize="13" FontWeight="Bold"
+                                <Button Content="+" Width="24" Height="24" Padding="0" FontSize="13" FontWeight="Bold"
                                         Style="{StaticResource MaterialDesignOutlinedButton}"
                                         Click="BtnIncNodeRetention_Click" ToolTip="Tăng 1 ngày"/>
                                 <TextBlock Text="ngày" VerticalAlignment="Center" FontSize="11.5" Opacity="0.8" Margin="5,0,0,0"/>
@@ -93,7 +93,7 @@
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                 <CheckBox IsChecked="{Binding IsSelected}" VerticalAlignment="Center" Margin="0,0,8,0"/>
                                 <materialDesign:PackIcon Kind="Folder" Width="18" Height="18"
-                                                         Foreground="#FFA000" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                                         Foreground="{DynamicResource AppWarningAccentBrush}" VerticalAlignment="Center" Margin="0,0,6,0"/>
                                 <TextBlock Text="{Binding Name}" VerticalAlignment="Center" FontWeight="SemiBold"/>
                                 <TextBlock Text="{Binding FullPath, StringFormat=' ({0})'}" Opacity="0.6" VerticalAlignment="Center"/>
                             </StackPanel>
@@ -104,28 +104,30 @@
         </materialDesign:Card>
 
         <!-- Footer -->
-        <DockPanel Grid.Row="2" Margin="14,4,14,14">
-            <StackPanel Orientation="Horizontal" DockPanel.Dock="Left" VerticalAlignment="Center">
-                <materialDesign:PackIcon Kind="InformationOutline" Width="16" Height="16" Opacity="0.65" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                <TextBlock x:Name="StatusText" VerticalAlignment="Center" Opacity="0.85" FontSize="12" FontWeight="SemiBold"/>
-            </StackPanel>
+        <Border Grid.Row="2" Style="{StaticResource AppDialogFooterBorderStyle}" Padding="16,10">
+            <DockPanel>
+                <StackPanel Orientation="Horizontal" DockPanel.Dock="Left" VerticalAlignment="Center">
+                    <materialDesign:PackIcon Kind="InformationOutline" Width="16" Height="16" Opacity="0.65" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                    <TextBlock x:Name="StatusText" VerticalAlignment="Center" Opacity="0.85" FontSize="12" FontWeight="SemiBold"/>
+                </StackPanel>
 
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                <Button Style="{StaticResource AppOutlinedButtonStyle}"
-                        Height="34" Padding="16,0" Margin="0,0,10,0" IsCancel="True">
-                    <StackPanel Orientation="Horizontal">
-                        <materialDesign:PackIcon Kind="Close" Width="16" Height="16" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                        <TextBlock Text="Hủy" VerticalAlignment="Center" FontWeight="SemiBold"/>
-                    </StackPanel>
-                </Button>
-                <Button Style="{StaticResource AppPrimaryButtonStyle}"
-                        Height="34" Padding="16,0" Click="BtnConfirm_Click" IsDefault="True">
-                    <StackPanel Orientation="Horizontal">
-                        <materialDesign:PackIcon Kind="Check" Width="16" Height="16" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                        <TextBlock Text="Xác nhận chọn" VerticalAlignment="Center" FontWeight="Bold"/>
-                    </StackPanel>
-                </Button>
-            </StackPanel>
-        </DockPanel>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <Button Style="{StaticResource AppOutlinedButtonStyle}"
+                            Height="34" Padding="16,0" Margin="0,0,10,0" IsCancel="True">
+                        <StackPanel Orientation="Horizontal">
+                            <materialDesign:PackIcon Kind="Close" Width="16" Height="16" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                            <TextBlock Text="Hủy" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                        </StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource AppPrimaryButtonStyle}"
+                            Height="34" Padding="16,0" Click="BtnConfirm_Click" IsDefault="True">
+                        <StackPanel Orientation="Horizontal">
+                            <materialDesign:PackIcon Kind="Check" Width="16" Height="16" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                            <TextBlock Text="Xác nhận chọn" VerticalAlignment="Center" FontWeight="Bold"/>
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </DockPanel>
+        </Border>
     </Grid>
 </Window>

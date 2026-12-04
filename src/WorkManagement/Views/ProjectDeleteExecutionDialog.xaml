@@ -6,7 +6,7 @@
         Height="700" Width="850" MinHeight="600" MinWidth="750"
         WindowStartupLocation="CenterOwner"
         Style="{StaticResource AppWindowStyle}">
-    <Grid Margin="16">
+    <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/> <!-- Title Header -->
             <RowDefinition Height="Auto"/> <!-- Project Summary & Options -->
@@ -15,22 +15,22 @@
         </Grid.RowDefinitions>
 
         <!-- ROW 0: TITLE & WARNING HEADER -->
-        <Border Grid.Row="0" Margin="0,0,0,12" Padding="12,10" Background="{DynamicResource AppDangerButtonBackground}" CornerRadius="6">
+        <Border Grid.Row="0" Padding="16,12" Background="{DynamicResource AppDangerButtonBackground}"
+                BorderBrush="{DynamicResource AppDangerButtonBorder}" BorderThickness="0,0,0,1">
             <DockPanel LastChildFill="True">
                 <materialDesign:PackIcon Kind="AlertDecagramOutline" Width="28" Height="28"
-                                         Foreground="White" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                         Foreground="{DynamicResource AppDangerButtonForeground}" VerticalAlignment="Center" Margin="0,0,10,0"/>
                 <StackPanel VerticalAlignment="Center">
-                    <TextBlock Text="XÁC NHẬN TIẾN TRÌNH XÓA &amp; DỌN DẸP DỰ ÁN" FontSize="14" FontWeight="Bold" Foreground="White"/>
+                    <TextBlock Text="XÁC NHẬN TIẾN TRÌNH XÓA &amp; DỌN DẸP DỰ ÁN" FontSize="15" FontWeight="Bold"
+                               Foreground="{DynamicResource AppDangerButtonForeground}"/>
                     <TextBlock Text="Cảnh báo: Dữ liệu Source Folder, Oracle DB Users và Tablespace sẽ bị xóa vĩnh viễn theo thứ tự bạn chọn bên dưới!"
-                               FontSize="11" Foreground="White" Opacity="0.9"/>
+                               FontSize="11.5" Foreground="{DynamicResource AppDangerButtonForeground}" Opacity="0.92"/>
                 </StackPanel>
             </DockPanel>
         </Border>
 
         <!-- ROW 1: OPTIONS & CREDENTIALS -->
-        <materialDesign:Card Grid.Row="1" Margin="0,0,0,12" Padding="14,10"
-                             Background="{DynamicResource AppCardBackgroundBrush}"
-                             BorderBrush="{DynamicResource AppSubtlePanelBorderBrush}" BorderThickness="1">
+        <materialDesign:Card Grid.Row="1" Margin="14,12,14,10" Padding="14,10">
             <StackPanel>
                 <Grid Margin="0,0,0,10">
                     <Grid.ColumnDefinitions>
@@ -54,7 +54,7 @@
                                       IsChecked="True" FontSize="11.5" Cursor="Hand" VerticalAlignment="Center"
                                       Click="ChkDeleteUsers_Click"/>
                             <Button x:Name="BtnSelectUsers" Style="{StaticResource MaterialDesignFlatButton}"
-                                    Height="22" Padding="6,0" Margin="6,0,0,0" HorizontalAlignment="Left"
+                                    Height="24" Padding="6,0" Margin="6,0,0,0" HorizontalAlignment="Left"
                                     Click="BtnSelectUsers_Click" ToolTip="Xem và chọn lọc từng user cần xóa để tránh xóa nhầm">
                                 <StackPanel Orientation="Horizontal">
                                     <materialDesign:PackIcon Kind="AccountFilterOutline" Width="13" Height="13" VerticalAlignment="Center" Margin="0,0,4,0"/>
@@ -133,9 +133,7 @@
         </materialDesign:Card>
 
         <!-- ROW 2: REAL-TIME CONSOLE LOG TERMINAL -->
-        <Border Grid.Row="2" Background="{DynamicResource AppTerminalBackgroundBrush}"
-                BorderBrush="{DynamicResource AppTerminalBorderBrush}"
-                BorderThickness="1" CornerRadius="6" Padding="8">
+        <Border Grid.Row="2" Margin="14,0,14,12" Style="{StaticResource AppTerminalBorderStyle}" Padding="8">
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
@@ -159,57 +157,59 @@
         </Border>
 
         <!-- ROW 3: PROGRESS BAR & BUTTONS -->
-        <Grid Grid.Row="3" Margin="0,12,0,0">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="Auto"/>
-            </Grid.ColumnDefinitions>
+        <Border Grid.Row="3" Style="{StaticResource AppDialogFooterBorderStyle}" Padding="16,10">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
 
-            <!-- Tiến trình -->
-            <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,16,0">
-                <ProgressBar x:Name="ProgressBarExecution" Height="6" Maximum="100" Value="0"
-                             Foreground="{DynamicResource AppPrimaryButtonBackground}" Margin="0,0,0,4"/>
-                <TextBlock x:Name="TxtProgressStatus" Text="Trạng thái: Đang chờ lệnh"
-                           FontSize="11" Foreground="{DynamicResource AppSecondaryTextBrush}"/>
-            </StackPanel>
+                <!-- Tiến trình -->
+                <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,16,0">
+                    <ProgressBar x:Name="ProgressBarExecution" Height="6" Maximum="100" Value="0"
+                                 Foreground="{DynamicResource AppPrimaryButtonBackground}" Margin="0,0,0,4"/>
+                    <TextBlock x:Name="TxtProgressStatus" Text="Trạng thái: Đang chờ lệnh"
+                               FontSize="11.5" Foreground="{DynamicResource AppSecondaryTextBrush}"/>
+                </StackPanel>
 
-            <!-- Nút hành động -->
-            <StackPanel Grid.Column="1" Orientation="Horizontal">
-                <!-- Nút Xóa Màn Hình -->
-                <Button x:Name="BtnClearLog" Style="{StaticResource AppOutlinedButtonStyle}"
-                        Height="34" Padding="14,0" Margin="0,0,10,0" Click="BtnClearLog_Click"
-                        ToolTip="Xóa nhật ký hiển thị trên màn hình">
-                    <StackPanel Orientation="Horizontal">
-                        <materialDesign:PackIcon Kind="Broom" Width="18" Height="18" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                        <TextBlock Text="Xóa Màn Hình" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                    </StackPanel>
-                </Button>
+                <!-- Nút hành động -->
+                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                    <!-- Nút Xóa Màn Hình -->
+                    <Button x:Name="BtnClearLog" Style="{StaticResource AppOutlinedButtonStyle}"
+                            Height="34" Padding="12,0" Margin="0,0,8,0" Click="BtnClearLog_Click"
+                            ToolTip="Xóa nhật ký hiển thị trên màn hình">
+                        <StackPanel Orientation="Horizontal">
+                            <materialDesign:PackIcon Kind="Broom" Width="17" Height="17" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                            <TextBlock Text="Xóa Màn Hình" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
 
-                <!-- Nút AI Cố Vấn An Toàn -->
-                <Button x:Name="BtnAiSafetyCheck" Style="{StaticResource AppOutlinedButtonStyle}"
-                        Height="34" Padding="14,0" Margin="0,0,10,0" Click="BtnAiSafetyCheck_Click"
-                        ToolTip="Sử dụng AI Cố vấn an toàn để quét các rủi ro, xung đột schema và tablespace trước khi xóa">
-                    <StackPanel Orientation="Horizontal">
-                        <materialDesign:PackIcon Kind="ShieldAlertOutline" Width="18" Height="18" VerticalAlignment="Center" Margin="0,0,6,0"
-                                                 Foreground="{DynamicResource AppPrimaryButtonBackground}"/>
-                        <TextBlock x:Name="TxtAiSafetyLabel" Text="AI Cố Vấn An Toàn" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                    </StackPanel>
-                </Button>
-                <ProgressBar x:Name="AiSafetyBusyBar" IsIndeterminate="True" Width="40" Height="4"
-                             Visibility="Collapsed" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                    <!-- Nút AI Cố Vấn An Toàn -->
+                    <Button x:Name="BtnAiSafetyCheck" Style="{StaticResource AppOutlinedButtonStyle}"
+                            Height="34" Padding="12,0" Margin="0,0,8,0" Click="BtnAiSafetyCheck_Click"
+                            ToolTip="Sử dụng AI Cố vấn an toàn để quét các rủi ro, xung đột schema và tablespace trước khi xóa">
+                        <StackPanel Orientation="Horizontal">
+                            <materialDesign:PackIcon Kind="ShieldAlertOutline" Width="17" Height="17" VerticalAlignment="Center" Margin="0,0,6,0"
+                                                     Foreground="{DynamicResource AppPrimaryButtonBackground}"/>
+                            <TextBlock x:Name="TxtAiSafetyLabel" Text="AI Cố Vấn An Toàn" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                    <ProgressBar x:Name="AiSafetyBusyBar" IsIndeterminate="True" Width="40" Height="4"
+                                 Visibility="Collapsed" Margin="0,0,8,0" VerticalAlignment="Center"/>
 
-                <Button x:Name="BtnClose" Style="{StaticResource AppOutlinedButtonStyle}"
-                        Height="34" Padding="14,0" Margin="0,0,10,0" Content="Đóng"
-                        Click="BtnClose_Click"/>
+                    <Button x:Name="BtnClose" Style="{StaticResource AppOutlinedButtonStyle}"
+                            Height="34" Padding="14,0" Margin="0,0,8,0" IsCancel="True" Content="Đóng"
+                            Click="BtnClose_Click"/>
 
-                <Button x:Name="BtnStartCleanup" Style="{StaticResource AppDangerButtonStyle}"
-                        Height="34" Padding="18,0" Click="BtnStartCleanup_Click">
-                    <StackPanel Orientation="Horizontal">
-                        <materialDesign:PackIcon Kind="DeleteForeverOutline" Width="18" Height="18" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                        <TextBlock Text="XÁC NHẬN &amp; XÓA DỰ ÁN" FontWeight="Bold" VerticalAlignment="Center"/>
-                    </StackPanel>
-                </Button>
-            </StackPanel>
-        </Grid>
+                    <Button x:Name="BtnStartCleanup" Style="{StaticResource AppDangerButtonStyle}"
+                            Height="34" Padding="18,0" Click="BtnStartCleanup_Click">
+                        <StackPanel Orientation="Horizontal">
+                            <materialDesign:PackIcon Kind="DeleteForeverOutline" Width="18" Height="18" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                            <TextBlock Text="XÁC NHẬN &amp; XÓA DỰ ÁN" FontWeight="Bold" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </Grid>
+        </Border>
     </Grid>
 </Window>

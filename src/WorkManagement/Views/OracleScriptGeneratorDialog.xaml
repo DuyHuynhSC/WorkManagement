@@ -6,7 +6,7 @@
         Height="720" Width="950" MinHeight="600" MinWidth="750"
         WindowStartupLocation="CenterOwner"
         Style="{StaticResource AppWindowStyle}">
-    <Grid Margin="16">
+    <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/> <!-- Header -->
             <RowDefinition Height="Auto"/> <!-- Project Context & Preset Scenario -->
@@ -15,11 +15,11 @@
         </Grid.RowDefinitions>
 
         <!-- ROW 0: HEADER BANNER -->
-        <Border Grid.Row="0" Margin="0,0,0,12" Padding="14,10" Style="{StaticResource AppHeaderBannerStyle}" CornerRadius="6">
+        <Border Grid.Row="0" Padding="16,12" Style="{StaticResource AppHeaderBannerStyle}">
             <DockPanel LastChildFill="True">
-                <materialDesign:PackIcon Kind="DatabaseCogOutline" Width="30" Height="30" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                <materialDesign:PackIcon Kind="DatabaseCogOutline" Width="28" Height="28" VerticalAlignment="Center" Margin="0,0,12,0"/>
                 <StackPanel VerticalAlignment="Center">
-                    <TextBlock Text="AI CỐ VẤN &amp; SINH SCRIPT ORACLE DATABASE" FontSize="15" FontWeight="Bold"/>
+                    <TextBlock Text="AI CỐ VẤN &amp; SINH SCRIPT ORACLE DATABASE" FontSize="15.5" FontWeight="Bold"/>
                     <TextBlock Text="Sinh mã Oracle SQL / PL*SQL / Data Pump chuẩn xác, có kèm chú thích an toàn và kiểm tra rủi ro"
                                FontSize="11.5" Opacity="0.9"/>
                 </StackPanel>
@@ -27,9 +27,7 @@
         </Border>
 
         <!-- ROW 1: CONTEXT & PROMPT SETTINGS -->
-        <materialDesign:Card Grid.Row="1" Margin="0,0,0,10" Padding="14,10"
-                             Background="{DynamicResource AppCardBackgroundBrush}"
-                             BorderBrush="{DynamicResource AppSubtlePanelBorderBrush}" BorderThickness="1">
+        <materialDesign:Card Grid.Row="1" Margin="14,12,14,10" Padding="14,10">
             <StackPanel>
                 <!-- Dự án ngữ cảnh & Kịch bản mẫu -->
                 <Grid Margin="0,0,0,10">
@@ -99,9 +97,9 @@
                 </Grid>
 
                 <!-- Thông tin tóm tắt Schema ngữ cảnh -->
-                <Border Background="{DynamicResource AppSecondarySubtleBackgroundBrush}" CornerRadius="4" Padding="8,6" Margin="0,0,0,8">
+                <Border Style="{StaticResource AppSubtleToolbarBorderStyle}" Padding="10,6" Margin="0,0,0,8">
                     <TextBlock x:Name="TxtContextSummary" Text="Host: ... | Service: ... | Users: ... | Tablespace: ..."
-                               FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource AppSecondaryTextBrush}"/>
+                               FontFamily="Consolas" FontSize="11.5" Foreground="{DynamicResource AppSecondaryTextBrush}"/>
                 </Border>
 
                 <!-- Input Prompt tùy biến -->
@@ -135,9 +133,7 @@
         </materialDesign:Card>
 
         <!-- ROW 2: GENERATED SQL SCRIPT & EXPLANATION (TABBED VIEW) -->
-        <materialDesign:Card Grid.Row="2" Margin="0,0,0,10" Padding="12,10"
-                             Background="{DynamicResource AppCardBackgroundBrush}"
-                             BorderBrush="{DynamicResource AppSubtlePanelBorderBrush}" BorderThickness="1">
+        <materialDesign:Card Grid.Row="2" Margin="14,0,14,12" Padding="12,10">
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/> <!-- Top Segmented Tabs & Action Buttons -->
@@ -152,7 +148,7 @@
                                 Height="30" Padding="12,0" Margin="0,0,6,0" Click="BtnTabSql_Click">
                             <StackPanel Orientation="Horizontal">
                                 <materialDesign:PackIcon Kind="CodeBraces" Width="15" Height="15" VerticalAlignment="Center" Margin="0,0,5,0"/>
-                                <TextBlock Text="Mã Lệnh Oracle SQL" FontWeight="Bold" FontSize="11.5" VerticalAlignment="Center"/>
+                                <TextBlock Text="Mã Lệnh Oracle SQL" FontWeight="Bold" FontSize="12" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Button>
 
@@ -160,9 +156,9 @@
                                 Height="30" Padding="12,0" Click="BtnTabAdvice_Click">
                             <StackPanel Orientation="Horizontal">
                                 <materialDesign:PackIcon Kind="ShieldAlertOutline" Width="15" Height="15" VerticalAlignment="Center" Margin="0,0,5,0"/>
-                                <TextBlock Text="Hướng Dẫn &amp; Cảnh Báo An Toàn" FontWeight="Bold" FontSize="11.5" VerticalAlignment="Center"/>
-                                <Border x:Name="BadgeAdviceCount" Background="#DC2626" CornerRadius="8" Padding="5,1" Margin="6,0,0,0" Visibility="Collapsed">
-                                    <TextBlock Text="AI" Foreground="White" FontSize="9.5" FontWeight="Bold"/>
+                                <TextBlock Text="Hướng Dẫn &amp; Cảnh Báo An Toàn" FontWeight="Bold" FontSize="12" VerticalAlignment="Center"/>
+                                <Border x:Name="BadgeAdviceCount" Background="{DynamicResource AppDangerButtonBackground}" CornerRadius="8" Padding="6,1" Margin="6,0,0,0" Visibility="Collapsed">
+                                    <TextBlock Text="AI" Foreground="{DynamicResource AppDangerButtonForeground}" FontSize="10.5" FontWeight="Bold"/>
                                 </Border>
                             </StackPanel>
                         </Button>
@@ -171,29 +167,29 @@
                     <!-- Action Buttons for Tab 1 (Right) -->
                     <StackPanel x:Name="PanelSqlActions" Orientation="Horizontal" DockPanel.Dock="Right" HorizontalAlignment="Right">
                         <Button x:Name="BtnCopySqlOnly" Style="{StaticResource AppOutlinedButtonStyle}"
-                                Height="28" Padding="10,0" Margin="0,0,6,0" Click="BtnCopySqlOnly_Click"
+                                Height="30" Padding="10,0" Margin="0,0,6,0" Click="BtnCopySqlOnly_Click"
                                 ToolTip="Chỉ sao chép các câu lệnh SQL vào Clipboard (bỏ qua lời giải thích)">
                             <StackPanel Orientation="Horizontal">
                                 <materialDesign:PackIcon Kind="CodeTags" Width="14" Height="14" VerticalAlignment="Center" Margin="0,0,4,0"/>
-                                <TextBlock Text="Chép Lệnh SQL" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                <TextBlock Text="Chép Lệnh SQL" FontSize="11.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Button>
 
                         <Button x:Name="BtnCopyScript" Style="{StaticResource AppOutlinedButtonStyle}"
-                                Height="28" Padding="10,0" Margin="0,0,6,0" Click="BtnCopyScript_Click"
+                                Height="30" Padding="10,0" Margin="0,0,6,0" Click="BtnCopyScript_Click"
                                 ToolTip="Sao chép toàn bộ nội dung mã và chú thích vào Clipboard">
                             <StackPanel Orientation="Horizontal">
                                 <materialDesign:PackIcon Kind="ContentCopy" Width="14" Height="14" VerticalAlignment="Center" Margin="0,0,4,0"/>
-                                <TextBlock Text="Sao Chép Tất Cả" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                <TextBlock Text="Sao Chép Tất Cả" FontSize="11.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Button>
 
                         <Button x:Name="BtnSaveScript" Style="{StaticResource AppOutlinedButtonStyle}"
-                                Height="28" Padding="10,0" Click="BtnSaveScript_Click"
+                                Height="30" Padding="10,0" Click="BtnSaveScript_Click"
                                 ToolTip="Lưu script ra file .sql trên máy">
                             <StackPanel Orientation="Horizontal">
                                 <materialDesign:PackIcon Kind="FileDownloadOutline" Width="14" Height="14" VerticalAlignment="Center" Margin="0,0,4,0"/>
-                                <TextBlock Text="Lưu File .sql" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                <TextBlock Text="Lưu File .sql" FontSize="11.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Button>
                     </StackPanel>
@@ -201,11 +197,11 @@
                     <!-- Action Buttons for Tab 2 (Right) -->
                     <StackPanel x:Name="PanelAdviceActions" Orientation="Horizontal" DockPanel.Dock="Right" HorizontalAlignment="Right" Visibility="Collapsed">
                         <Button x:Name="BtnCopyAdvice" Style="{StaticResource AppOutlinedButtonStyle}"
-                                Height="28" Padding="10,0" Click="BtnCopyAdvice_Click"
+                                Height="30" Padding="10,0" Click="BtnCopyAdvice_Click"
                                 ToolTip="Sao chép toàn bộ nội dung hướng dẫn DBA">
                             <StackPanel Orientation="Horizontal">
                                 <materialDesign:PackIcon Kind="ContentCopy" Width="14" Height="14" VerticalAlignment="Center" Margin="0,0,4,0"/>
-                                <TextBlock Text="Sao Chép Hướng Dẫn" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                <TextBlock Text="Sao Chép Hướng Dẫn" FontSize="11.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Button>
                     </StackPanel>
@@ -241,24 +237,24 @@
                     </Border>
 
                     <!-- Bottom Quick Notice with Link to Tab 2 -->
-                    <Border Grid.Row="1" Background="{DynamicResource AppSecondarySubtleBackgroundBrush}"
-                            CornerRadius="4" Padding="10,6" Margin="0,6,0,0">
+                    <Border Grid.Row="1" Style="{StaticResource AppSubtleToolbarBorderStyle}"
+                            Padding="10,6" Margin="0,6,0,0">
                         <DockPanel LastChildFill="True">
                             <Button Style="{StaticResource MaterialDesignFlatButton}"
                                     DockPanel.Dock="Right" Padding="8,0" Height="24"
                                     Click="BtnTabAdvice_Click" ToolTip="Mở tab hướng dẫn &amp; cảnh báo an toàn">
                                 <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="Xem hướng dẫn chi tiết &amp; cảnh báo" FontSize="11" FontWeight="Bold"
+                                    <TextBlock Text="Xem hướng dẫn chi tiết &amp; cảnh báo" FontSize="11.5" FontWeight="Bold"
                                                Foreground="{DynamicResource AppAccentHighlightBrush}"/>
                                     <materialDesign:PackIcon Kind="ArrowRight" Width="12" Height="12" VerticalAlignment="Center" Margin="4,0,0,0"
                                                              Foreground="{DynamicResource AppAccentHighlightBrush}"/>
                                 </StackPanel>
                             </Button>
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                <materialDesign:PackIcon Kind="ShieldAlertOutline" Width="14" Height="14"
-                                                         Foreground="#EAB308" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                <materialDesign:PackIcon Kind="ShieldAlertOutline" Width="15" Height="15"
+                                                         Foreground="{DynamicResource AppWarningAccentBrush}" VerticalAlignment="Center" Margin="0,0,6,0"/>
                                 <TextBlock x:Name="TxtQuickNote" Text="Khuyến nghị: Luôn kiểm tra kỹ các câu lệnh DROP và đảm bảo đã có bản sao lưu trước khi thực thi."
-                                           FontSize="11" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                                           FontSize="11.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
                                            Foreground="{DynamicResource AppPrimaryTextBrush}"/>
                             </StackPanel>
                         </DockPanel>
@@ -267,9 +263,7 @@
 
                 <!-- TAB 2: GUIDANCE & SAFETY ADVISOR -->
                 <Grid x:Name="GridTabAdvice" Grid.Row="1" Visibility="Collapsed">
-                    <Border Background="{DynamicResource AppSecondarySubtleBackgroundBrush}"
-                            BorderBrush="{DynamicResource AppSubtlePanelBorderBrush}"
-                            BorderThickness="1" CornerRadius="6" Padding="12,10">
+                    <Border Style="{StaticResource AppSubtleToolbarBorderStyle}" Padding="12,10">
                         <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                             <TextBox x:Name="TxtExplanation" IsReadOnly="True"
                                      BorderThickness="0" Background="Transparent"
@@ -285,12 +279,12 @@
         </materialDesign:Card>
 
         <!-- ROW 3: FOOTER -->
-        <Border Grid.Row="3" Padding="0,4,0,0">
+        <Border Grid.Row="3" Style="{StaticResource AppDialogFooterBorderStyle}" Padding="16,10">
             <DockPanel LastChildFill="True">
                 <TextBlock Text="* Kết nối AI nội bộ được định tuyến trực tiếp (Bỏ qua Proxy doanh nghiệp)"
-                           VerticalAlignment="Center" FontSize="11" Foreground="{DynamicResource AppSecondaryTextBrush}" Opacity="0.8"/>
+                           VerticalAlignment="Center" FontSize="11.5" Foreground="{DynamicResource AppSecondaryTextBrush}"/>
                 <Button x:Name="BtnClose" Style="{StaticResource AppOutlinedButtonStyle}"
-                        Height="34" Padding="18,0" HorizontalAlignment="Right"
+                        Height="34" Padding="18,0" HorizontalAlignment="Right" IsCancel="True"
                         Content="Đóng" Click="BtnClose_Click"/>
             </DockPanel>
         </Border>

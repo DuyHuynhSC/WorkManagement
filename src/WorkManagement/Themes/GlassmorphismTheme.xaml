@@ -48,6 +48,7 @@
     <SolidColorBrush x:Key="AppSecondaryTextBrush" Color="#A5B9DE" />
     <SolidColorBrush x:Key="AppSectionIconBrush" Color="#60A5FA" />
     <SolidColorBrush x:Key="AppAccentHighlightBrush" Color="#38BDF8" />
+    <SolidColorBrush x:Key="AppWarningAccentBrush" Color="#FBBF24" />
 
     <!-- Subtle Containers (Crystal Ice Shelf) -->
     <LinearGradientBrush x:Key="AppSubtlePanelBackgroundBrush" StartPoint="0,0" EndPoint="1,1">
