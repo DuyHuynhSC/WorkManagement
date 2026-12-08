@@ -284,7 +284,6 @@ public class FtpCleanupService
             return (0, 0);
         }
 
-        string sessionTimestamp = DateTime.Now.ToString("yyyyMMdd_HHmmss");
         int deletedCount = 0;
         int failedCount = 0;
 
@@ -300,10 +299,7 @@ public class FtpCleanupService
                 if (settings.EnableBackup)
                 {
                     file.Status = "Đang Backup...";
-                    string localFilePath = Path.Combine(
-                        settings.LocalBackupPath,
-                        sessionTimestamp,
-                        (file.FullPath ?? string.Empty).TrimStart('/', '\\').Replace('/', Path.DirectorySeparatorChar));
+                    string localFilePath = BuildBackupFilePath(settings.LocalBackupPath, file.FullPath);
 
                     string? localDir = Path.GetDirectoryName(localFilePath);
                     if (!string.IsNullOrEmpty(localDir) && !Directory.Exists(localDir))
@@ -339,6 +335,15 @@ public class FtpCleanupService
 
         _logger.Info($"Hoàn tất! Đã xóa: {deletedCount}, Lỗi: {failedCount}.");
         return (deletedCount, failedCount);
+    }
+
+    public static string BuildBackupFilePath(string localBackupRoot, string? remoteFilePath)
+    {
+        string normalizedRemote = NormalizeSingleRemotePath(remoteFilePath);
+        string relativePath = normalizedRemote
+            .TrimStart('/')
+            .Replace('/', Path.DirectorySeparatorChar);
+        return Path.Combine(localBackupRoot, relativePath);
     }
 
     public static string NormalizeSingleRemotePath(string? remotePath)
