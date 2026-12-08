@@ -167,10 +167,10 @@
 
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                     <Button x:Name="BtnCancel" Style="{StaticResource AppOutlinedButtonStyle}"
-                            Height="34" Width="90" Margin="0,0,8,0" Click="BtnCancel_Click"
+                            Height="34" Width="90" Margin="0,0,8,0" IsCancel="True" Click="BtnCancel_Click"
                             Content="Hủy"/>
                     <Button x:Name="BtnSave" Style="{StaticResource AppPrimaryButtonStyle}"
-                            Height="34" Width="110" Click="BtnSave_Click">
+                            Height="34" Width="110" IsDefault="True" Click="BtnSave_Click">
                         <StackPanel Orientation="Horizontal">
                             <materialDesign:PackIcon Kind="Check" Width="18" Height="18" VerticalAlignment="Center" Margin="0,0,4,0"/>
                             <TextBlock Text="Lưu lại" VerticalAlignment="Center" FontWeight="SemiBold"/>

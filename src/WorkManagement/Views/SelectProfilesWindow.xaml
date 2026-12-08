@@ -62,29 +62,31 @@
                     <DataGridTextColumn Header="Máy chủ (Host:Port)" Binding="{Binding HostPort}" Width="180" IsReadOnly="True"/>
                     <DataGridTextColumn Header="Tài khoản" Binding="{Binding Username}" Width="110" IsReadOnly="True"/>
                     <DataGridTextColumn Header="Thư mục quét" Binding="{Binding RemotePaths}" Width="*" IsReadOnly="True"/>
-                    <DataGridTextColumn Header="Giữ lại" Binding="{Binding RetentionDaysText}" Width="85" IsReadOnly="True"/>
+                    <DataGridTextColumn Header="Giữ lại" Binding="{Binding RetentionDaysText}" Width="110" IsReadOnly="True"/>
                 </DataGrid.Columns>
             </DataGrid>
         </materialDesign:Card>
 
         <!-- Footer -->
-        <DockPanel Grid.Row="3" Margin="14,0,14,14">
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                <Button Style="{StaticResource AppOutlinedButtonStyle}"
-                        Height="34" Padding="16,0" Margin="0,0,10,0" IsCancel="True">
-                    <StackPanel Orientation="Horizontal">
-                        <materialDesign:PackIcon Kind="Close" Width="16" Height="16" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                        <TextBlock Text="Hủy" VerticalAlignment="Center" FontWeight="SemiBold"/>
-                    </StackPanel>
-                </Button>
-                <Button x:Name="BtnConfirm" Style="{StaticResource AppPrimaryButtonStyle}"
-                        Height="34" Padding="16,0" Click="BtnConfirm_Click" IsDefault="True">
-                    <StackPanel Orientation="Horizontal">
-                        <materialDesign:PackIcon Kind="CheckBold" Width="16" Height="16" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                        <TextBlock Text="Đồng Ý" VerticalAlignment="Center" FontWeight="Bold"/>
-                    </StackPanel>
-                </Button>
-            </StackPanel>
-        </DockPanel>
+        <Border Grid.Row="3" Style="{StaticResource AppDialogFooterBorderStyle}" Padding="16,10">
+            <DockPanel>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <Button Style="{StaticResource AppOutlinedButtonStyle}"
+                            Height="34" Padding="16,0" Margin="0,0,10,0" IsCancel="True">
+                        <StackPanel Orientation="Horizontal">
+                            <materialDesign:PackIcon Kind="Close" Width="16" Height="16" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                            <TextBlock Text="Hủy" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="BtnConfirm" Style="{StaticResource AppPrimaryButtonStyle}"
+                            Height="34" Padding="16,0" Click="BtnConfirm_Click" IsDefault="True">
+                        <StackPanel Orientation="Horizontal">
+                            <materialDesign:PackIcon Kind="CheckBold" Width="16" Height="16" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                            <TextBlock Text="Đồng Ý" VerticalAlignment="Center" FontWeight="Bold"/>
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </DockPanel>
+        </Border>
     </Grid>
 </Window>

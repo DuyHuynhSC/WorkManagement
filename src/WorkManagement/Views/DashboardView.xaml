@@ -35,59 +35,93 @@
             </Border>
 
             <!-- 4 KPI SUMMARY CARDS -->
-            <UniformGrid Columns="4" Margin="0,0,0,12">
+            <Grid Margin="0,0,0,12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="12"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="12"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="12"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+
                 <!-- CARD 1: VIRTUAL MACHINES -->
-                <materialDesign:Card Margin="0,0,8,0" Padding="14,12">
+                <materialDesign:Card Grid.Column="0" Padding="14,12">
                     <StackPanel>
-                        <DockPanel Margin="0,0,0,6">
-                            <TextBlock Text="MÁY ẢO (VMs &amp; RDP)" FontSize="11" FontWeight="Bold" Opacity="0.75" VerticalAlignment="Center"/>
-                            <materialDesign:PackIcon Kind="DesktopTowerMonitor" Width="22" Height="22" HorizontalAlignment="Right"
-                                                     Foreground="{DynamicResource AppSectionIconBrush}"/>
+                        <DockPanel Margin="0,0,0,8">
+                            <Border DockPanel.Dock="Right" Width="36" Height="36" CornerRadius="8"
+                                    Background="{DynamicResource AppSubtlePanelBackgroundBrush}">
+                                <materialDesign:PackIcon Kind="DesktopTowerMonitor" Width="20" Height="20"
+                                                         HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                         Foreground="{DynamicResource AppSectionIconBrush}"/>
+                            </Border>
+                            <TextBlock Text="MÁY ẢO (VMs &amp; RDP)" FontSize="11.5" FontWeight="Bold"
+                                       Foreground="{DynamicResource AppSecondaryTextBrush}" VerticalAlignment="Center"/>
                         </DockPanel>
-                        <TextBlock x:Name="TxtKpiVmTotal" Text="0" FontSize="26" FontWeight="Bold" Margin="0,2,0,4"/>
-                        <TextBlock x:Name="TxtKpiVmSub" Text="0 sắp hết hạn / quá hạn" FontSize="11.5" Opacity="0.8"/>
+                        <TextBlock x:Name="TxtKpiVmTotal" Text="0" FontSize="26" FontWeight="Bold" Margin="0,0,0,4"/>
+                        <TextBlock x:Name="TxtKpiVmSub" Text="0 sắp hết hạn / quá hạn" FontSize="12"
+                                   Foreground="{DynamicResource AppSecondaryTextBrush}"/>
                     </StackPanel>
                 </materialDesign:Card>
 
                 <!-- CARD 2: PROJECTS & ORACLE DB -->
-                <materialDesign:Card Margin="4,0,4,0" Padding="14,12">
+                <materialDesign:Card Grid.Column="2" Padding="14,12">
                     <StackPanel>
-                        <DockPanel Margin="0,0,0,6">
-                            <TextBlock Text="DỰ ÁN &amp; ORACLE DB" FontSize="11" FontWeight="Bold" Opacity="0.75" VerticalAlignment="Center"/>
-                            <materialDesign:PackIcon Kind="DatabaseCogOutline" Width="22" Height="22" HorizontalAlignment="Right"
-                                                     Foreground="{DynamicResource AppSectionIconBrush}"/>
+                        <DockPanel Margin="0,0,0,8">
+                            <Border DockPanel.Dock="Right" Width="36" Height="36" CornerRadius="8"
+                                    Background="{DynamicResource AppSubtlePanelBackgroundBrush}">
+                                <materialDesign:PackIcon Kind="DatabaseCogOutline" Width="20" Height="20"
+                                                         HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                         Foreground="{DynamicResource AppSectionIconBrush}"/>
+                            </Border>
+                            <TextBlock Text="DỰ ÁN &amp; ORACLE DB" FontSize="11.5" FontWeight="Bold"
+                                       Foreground="{DynamicResource AppSecondaryTextBrush}" VerticalAlignment="Center"/>
                         </DockPanel>
-                        <TextBlock x:Name="TxtKpiProjectTotal" Text="0" FontSize="26" FontWeight="Bold" Margin="0,2,0,4"/>
-                        <TextBlock x:Name="TxtKpiProjectSub" Text="0 DB servers quản lý" FontSize="11.5" Opacity="0.8"/>
+                        <TextBlock x:Name="TxtKpiProjectTotal" Text="0" FontSize="26" FontWeight="Bold" Margin="0,0,0,4"/>
+                        <TextBlock x:Name="TxtKpiProjectSub" Text="0 DB servers quản lý" FontSize="12"
+                                   Foreground="{DynamicResource AppSecondaryTextBrush}"/>
                     </StackPanel>
                 </materialDesign:Card>
 
                 <!-- CARD 3: FTP PROFILES & SECURITY -->
-                <materialDesign:Card Margin="4,0,4,0" Padding="14,12">
+                <materialDesign:Card Grid.Column="4" Padding="14,12">
                     <StackPanel>
-                        <DockPanel Margin="0,0,0,6">
-                            <TextBlock Text="FTP PROFILES &amp; DPAPI" FontSize="11" FontWeight="Bold" Opacity="0.75" VerticalAlignment="Center"/>
-                            <materialDesign:PackIcon Kind="ShieldLockOutline" Width="22" Height="22" HorizontalAlignment="Right"
-                                                     Foreground="{DynamicResource AppSectionIconBrush}"/>
+                        <DockPanel Margin="0,0,0,8">
+                            <Border DockPanel.Dock="Right" Width="36" Height="36" CornerRadius="8"
+                                    Background="{DynamicResource AppSubtlePanelBackgroundBrush}">
+                                <materialDesign:PackIcon Kind="ShieldLockOutline" Width="20" Height="20"
+                                                         HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                         Foreground="{DynamicResource AppSectionIconBrush}"/>
+                            </Border>
+                            <TextBlock Text="FTP PROFILES &amp; DPAPI" FontSize="11.5" FontWeight="Bold"
+                                       Foreground="{DynamicResource AppSecondaryTextBrush}" VerticalAlignment="Center"/>
                         </DockPanel>
-                        <TextBlock x:Name="TxtKpiFtpProfiles" Text="0" FontSize="26" FontWeight="Bold" Margin="0,2,0,4"/>
-                        <TextBlock x:Name="TxtKpiSecuritySub" Text="Mật khẩu mã hóa DPAPI" FontSize="11.5" Opacity="0.8"/>
+                        <TextBlock x:Name="TxtKpiFtpProfiles" Text="0" FontSize="26" FontWeight="Bold" Margin="0,0,0,4"/>
+                        <TextBlock x:Name="TxtKpiSecuritySub" Text="Mật khẩu mã hóa DPAPI" FontSize="12"
+                                   Foreground="{DynamicResource AppSecondaryTextBrush}"/>
                     </StackPanel>
                 </materialDesign:Card>
 
                 <!-- CARD 4: LOCAL BACKUP & LOGS STORAGE -->
-                <materialDesign:Card Margin="8,0,0,0" Padding="14,12">
+                <materialDesign:Card Grid.Column="6" Padding="14,12">
                     <StackPanel>
-                        <DockPanel Margin="0,0,0,6">
-                            <TextBlock Text="DUNG LƯỢNG BACKUP &amp; LOG" FontSize="11" FontWeight="Bold" Opacity="0.75" VerticalAlignment="Center"/>
-                            <materialDesign:PackIcon Kind="Harddisk" Width="22" Height="22" HorizontalAlignment="Right"
-                                                     Foreground="{DynamicResource AppSectionIconBrush}"/>
+                        <DockPanel Margin="0,0,0,8">
+                            <Border DockPanel.Dock="Right" Width="36" Height="36" CornerRadius="8"
+                                    Background="{DynamicResource AppSubtlePanelBackgroundBrush}">
+                                <materialDesign:PackIcon Kind="Harddisk" Width="20" Height="20"
+                                                         HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                         Foreground="{DynamicResource AppSectionIconBrush}"/>
+                            </Border>
+                            <TextBlock Text="DUNG LƯỢNG BACKUP &amp; LOG" FontSize="11.5" FontWeight="Bold"
+                                       Foreground="{DynamicResource AppSecondaryTextBrush}" VerticalAlignment="Center"/>
                         </DockPanel>
-                        <TextBlock x:Name="TxtKpiBackupSize" Text="0 MB" FontSize="26" FontWeight="Bold" Margin="0,2,0,4"/>
-                        <TextBlock x:Name="TxtKpiBackupSub" Text="0 file sao lưu &amp; nhật ký" FontSize="11.5" Opacity="0.8"/>
+                        <TextBlock x:Name="TxtKpiBackupSize" Text="0 MB" FontSize="26" FontWeight="Bold" Margin="0,0,0,4"/>
+                        <TextBlock x:Name="TxtKpiBackupSub" Text="0 file sao lưu &amp; nhật ký" FontSize="12"
+                                   Foreground="{DynamicResource AppSecondaryTextBrush}"/>
                     </StackPanel>
                 </materialDesign:Card>
-            </UniformGrid>
+            </Grid>
 
             <!-- MIDDLE ROW: EXPIRING VMS ALERT & LOCAL BACKUP STORAGE CLEANER -->
             <Grid Margin="0,0,0,12">

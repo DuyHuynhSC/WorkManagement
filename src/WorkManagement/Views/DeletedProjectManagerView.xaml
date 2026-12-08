@@ -66,7 +66,7 @@
                                      BorderThickness="0" VerticalAlignment="Center" FontSize="12"
                                      TextChanged="TxtSearch_TextChanged"/>
                             <Button x:Name="BtnClearSearch" Grid.Column="2" Style="{StaticResource MaterialDesignFlatButton}"
-                                    Width="20" Height="20" Padding="0" Click="BtnClearSearch_Click"
+                                    Width="24" Height="24" Padding="0" Click="BtnClearSearch_Click"
                                     Visibility="Collapsed" Cursor="Hand" ToolTip="Xóa tìm kiếm">
                                 <materialDesign:PackIcon Kind="CloseCircle" Width="14" Height="14" Foreground="{DynamicResource AppSecondaryTextBrush}"/>
                             </Button>
@@ -112,7 +112,7 @@
                             ToolTip="Xóa sạch toàn bộ dự án trong danh sách đã xóa">
                         <StackPanel Orientation="Horizontal">
                             <materialDesign:PackIcon Kind="DeleteSweepOutline" Width="16" Height="16" VerticalAlignment="Center" Margin="0,0,5,0"/>
-                            <TextBlock Text="Xóa Sạch Thùng Rác" VerticalAlignment="Center" FontSize="11.5"/>
+                            <TextBlock Text="Xóa Sạch Thùng Rác" VerticalAlignment="Center" FontSize="12" FontWeight="SemiBold"/>
                         </StackPanel>
                     </Button>
 
@@ -122,7 +122,7 @@
                             ToolTip="Tải lại danh sách dự án đã xóa">
                         <StackPanel Orientation="Horizontal">
                             <materialDesign:PackIcon Kind="Refresh" Width="16" Height="16" VerticalAlignment="Center" Margin="0,0,5,0"/>
-                            <TextBlock Text="Làm Mới" VerticalAlignment="Center" FontSize="11.5"/>
+                            <TextBlock Text="Làm Mới" VerticalAlignment="Center" FontSize="12" FontWeight="SemiBold"/>
                         </StackPanel>
                     </Button>
                 </WrapPanel>
@@ -130,8 +130,9 @@
         </Border>
 
         <!-- CENTER: DATAGRID -->
-        <materialDesign:Card Grid.Row="1" Style="{StaticResource AppCardStyle}" Padding="0">
-            <DataGrid x:Name="GridDeletedProjects" AutoGenerateColumns="False" CanUserAddRows="False"
+        <materialDesign:Card Grid.Row="1" Padding="6">
+            <Grid>
+                <DataGrid x:Name="GridDeletedProjects" AutoGenerateColumns="False" CanUserAddRows="False"
                       HeadersVisibility="Column" SelectionUnit="FullRow"
                       GridLinesVisibility="Horizontal"
                       materialDesign:DataGridAssist.CellPadding="8,6"
@@ -182,7 +183,27 @@
                     <!-- Tester -->
                     <DataGridTextColumn Header="Tester" Binding="{Binding Tester}" Width="110"/>
                 </DataGrid.Columns>
-            </DataGrid>
+                </DataGrid>
+
+                <!-- Empty State Overlay -->
+                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" IsHitTestVisible="False">
+                    <StackPanel.Style>
+                        <Style TargetType="StackPanel">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Items.Count, ElementName=GridDeletedProjects}" Value="0">
+                                    <Setter Property="Visibility" Value="Visible"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </StackPanel.Style>
+                    <materialDesign:PackIcon Kind="DeleteEmptyOutline" Width="38" Height="38" HorizontalAlignment="Center"
+                                             Foreground="{DynamicResource AppSecondaryTextBrush}" Opacity="0.45" Margin="0,0,0,8"/>
+                    <TextBlock Text="Thùng rác đang trống — không có dự án đã xóa nào."
+                               FontSize="12.5" FontWeight="SemiBold"
+                               Foreground="{DynamicResource AppSecondaryTextBrush}" Opacity="0.8" HorizontalAlignment="Center"/>
+                </StackPanel>
+            </Grid>
         </materialDesign:Card>
 
         <!-- BOTTOM STATUS BAR -->

@@ -38,6 +38,7 @@ public sealed class OracleDialect : IDbDialect
                 ProxyUser NVARCHAR2(200),
                 ProxyPassword NVARCHAR2(1000),
                 RemotePathsJson NCLOB,
+                RemotePathRetentionsJson NCLOB,
                 RetentionDays NUMBER(10) DEFAULT 1,
                 ExcludePatterns NVARCHAR2(1000),
                 IncludeExtensions NVARCHAR2(1000),
@@ -82,6 +83,7 @@ public sealed class OracleDialect : IDbDialect
                 ProxyUser NVARCHAR2(200),
                 ProxyPassword NVARCHAR2(1000),
                 RemotePathsJson NCLOB,
+                RemotePathRetentionsJson NCLOB,
                 RetentionDays NUMBER(10) DEFAULT 1,
                 ExcludePatterns NVARCHAR2(1000),
                 IncludeExtensions NVARCHAR2(1000),
@@ -183,6 +185,22 @@ public sealed class OracleDialect : IDbDialect
                 IpAddress NVARCHAR2(64),
                 CreatedAt NVARCHAR2(50)
             )
-            """)
+            """),
+        """
+        BEGIN
+            EXECUTE IMMEDIATE 'ALTER TABLE AppSettings ADD (RemotePathRetentionsJson NCLOB)';
+        EXCEPTION
+            WHEN OTHERS THEN
+                IF SQLCODE != -1430 THEN RAISE; END IF;
+        END;
+        """,
+        """
+        BEGIN
+            EXECUTE IMMEDIATE 'ALTER TABLE FtpProfiles ADD (RemotePathRetentionsJson NCLOB)';
+        EXCEPTION
+            WHEN OTHERS THEN
+                IF SQLCODE != -1430 THEN RAISE; END IF;
+        END;
+        """
     };
 }

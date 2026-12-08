@@ -31,6 +31,7 @@
     <SolidColorBrush x:Key="AppSecondaryTextBrush" Color="#64748B" />
     <SolidColorBrush x:Key="AppSectionIconBrush" Color="#3949AB" />
     <SolidColorBrush x:Key="AppAccentHighlightBrush" Color="#1976D2" />
+    <SolidColorBrush x:Key="AppWarningAccentBrush" Color="#D97706" />
 
     <!-- Subtle Containers (Toolbar, Footer, Meta Bar) -->
     <SolidColorBrush x:Key="AppSubtlePanelBackgroundBrush" Color="#0A000000" />

@@ -196,11 +196,16 @@ public class FtpCleanupService
 
         foreach (string remoteRoot in targetPaths)
         {
-            _logger.Info($"Đang quét đệ quy thư mục: {remoteRoot}");
+            int rootRetention = RemotePathRetentionHelper.ResolveRetentionDays(remoteRoot, settings);
+            _logger.Info($"Đang quét đệ quy thư mục: {remoteRoot} (Giữ lại: +{rootRetention} ngày)");
             await ScanDirectoryRecursiveAsync(client, remoteRoot, currentSystemDate, settings, candidates, visitedFiles, ct);
         }
 
-        _logger.Info($"Quét hoàn tất. Tìm thấy {candidates.Count} file thỏa điều kiện xóa (SystemDate > UploadDate + {settings.RetentionDays}).");
+        string retentionSummary = RemotePathRetentionHelper.FormatPathsWithRetention(
+            settings.RemotePaths,
+            settings.RemotePathRetentionDays,
+            settings.RetentionDays);
+        _logger.Info($"Quét hoàn tất. Tìm thấy {candidates.Count} file thỏa điều kiện xóa (Theo thư mục: {retentionSummary}).");
         return candidates;
     }
 
@@ -258,6 +263,7 @@ public class FtpCleanupService
                     DateFilterRule.ShouldDeleteCandidate(item.FullName, item.Name, item.Size, modified, currentSystemDate, settings) &&
                     visitedFiles.Add(item.FullName))
                 {
+                    int effectiveRetentionDays = RemotePathRetentionHelper.ResolveRetentionDays(item.FullName, settings);
                     candidates.Add(new FtpFileCandidate
                     {
                         IsSelected = true,
@@ -265,6 +271,7 @@ public class FtpCleanupService
                         FileName = item.Name,
                         Size = item.Size,
                         ModifiedDate = modified,
+                        RetentionDays = effectiveRetentionDays,
                         Status = "Sẵn sàng xóa"
                     });
                 }

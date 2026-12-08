@@ -48,6 +48,7 @@
     <SolidColorBrush x:Key="AppSecondaryTextBrush" Color="#667294" />
     <SolidColorBrush x:Key="AppSectionIconBrush" Color="#5A67D8" />
     <SolidColorBrush x:Key="AppAccentHighlightBrush" Color="#4C51BF" />
+    <SolidColorBrush x:Key="AppWarningAccentBrush" Color="#D97706" />
 
     <!-- Subtle Containers (Soft Clay Depressed Inset) -->
     <LinearGradientBrush x:Key="AppSubtlePanelBackgroundBrush" StartPoint="0,0" EndPoint="1,1">

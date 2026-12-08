@@ -48,6 +48,7 @@
     <SolidColorBrush x:Key="AppSecondaryTextBrush" Color="#346888" />
     <SolidColorBrush x:Key="AppSectionIconBrush" Color="#0078D4" />
     <SolidColorBrush x:Key="AppAccentHighlightBrush" Color="#0088CC" />
+    <SolidColorBrush x:Key="AppWarningAccentBrush" Color="#D97706" />
 
     <!-- Subtle Containers (Crystal Aqua Bar) -->
     <LinearGradientBrush x:Key="AppSubtlePanelBackgroundBrush" StartPoint="0,0" EndPoint="0,1">

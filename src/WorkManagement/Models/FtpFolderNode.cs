@@ -8,6 +8,8 @@ public class FtpFolderNode : INotifyPropertyChanged
 {
     private bool _isSelected;
     private bool _isExpanded;
+    private int _retentionDays = 1;
+    private string _retentionDaysText = "1";
 
     public string Name { get; set; } = string.Empty;
     public string FullPath { get; set; } = "/";
@@ -24,6 +26,45 @@ public class FtpFolderNode : INotifyPropertyChanged
     {
         get => _isExpanded;
         set { _isExpanded = value; OnPropertyChanged(); }
+    }
+
+    public int RetentionDays
+    {
+        get => _retentionDays;
+        set
+        {
+            int safe = value < 0 ? 0 : value;
+            _retentionDays = safe;
+            _retentionDaysText = safe.ToString();
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(RetentionDaysText));
+        }
+    }
+
+    public string RetentionDaysText
+    {
+        get => _retentionDaysText;
+        set
+        {
+            _retentionDaysText = value ?? string.Empty;
+            OnPropertyChanged();
+            if (int.TryParse(_retentionDaysText.Trim(), out int parsed) && parsed >= 0)
+            {
+                _retentionDays = parsed;
+                OnPropertyChanged(nameof(RetentionDays));
+            }
+        }
+    }
+
+    public void CommitRetentionText()
+    {
+        if (int.TryParse(_retentionDaysText.Trim(), out int parsed) && parsed >= 0)
+        {
+            _retentionDays = parsed;
+        }
+        _retentionDaysText = _retentionDays.ToString();
+        OnPropertyChanged(nameof(RetentionDays));
+        OnPropertyChanged(nameof(RetentionDaysText));
     }
 
     public ObservableCollection<FtpFolderNode> Children { get; set; } = new();

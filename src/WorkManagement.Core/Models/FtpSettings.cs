@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
 
@@ -18,6 +19,7 @@ public class FtpSettings
     public string ProxyUser { get; set; } = string.Empty;
     public string ProxyPassword { get; set; } = string.Empty;
     public List<string> RemotePaths { get; set; } = new() { "/" };
+    public Dictionary<string, int> RemotePathRetentionDays { get; set; } = new(StringComparer.OrdinalIgnoreCase);
     public int RetentionDays { get; set; } = 1;
     public string ExcludePatterns { get; set; } = string.Empty;
     public string IncludeExtensions { get; set; } = string.Empty;

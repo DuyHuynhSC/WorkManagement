@@ -26,7 +26,8 @@ public static class DateFilterRule
         DateTime currentSystemDate,
         FtpSettings settings)
     {
-        if (!ShouldDelete(fileModifiedDate, currentSystemDate, settings.RetentionDays))
+        int retentionDays = RemotePathRetentionHelper.ResolveRetentionDays(fullRemotePath, settings);
+        if (!ShouldDelete(fileModifiedDate, currentSystemDate, retentionDays))
         {
             return false;
         }

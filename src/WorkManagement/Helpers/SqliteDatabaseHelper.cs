@@ -79,6 +79,7 @@ public static class SqliteDatabaseHelper
                 ProxyUser TEXT NOT NULL DEFAULT '',
                 ProxyPassword TEXT NOT NULL DEFAULT '',
                 RemotePathsJson TEXT NOT NULL DEFAULT '["/"]',
+                RemotePathRetentionsJson TEXT NOT NULL DEFAULT '{}',
                 RetentionDays INTEGER NOT NULL DEFAULT 1,
                 ExcludePatterns TEXT NOT NULL DEFAULT '',
                 IncludeExtensions TEXT NOT NULL DEFAULT '',
@@ -122,6 +123,7 @@ public static class SqliteDatabaseHelper
                 ProxyUser TEXT NOT NULL DEFAULT '',
                 ProxyPassword TEXT NOT NULL DEFAULT '',
                 RemotePathsJson TEXT NOT NULL DEFAULT '["/"]',
+                RemotePathRetentionsJson TEXT NOT NULL DEFAULT '{}',
                 RetentionDays INTEGER NOT NULL DEFAULT 1,
                 ExcludePatterns TEXT NOT NULL DEFAULT '',
                 IncludeExtensions TEXT NOT NULL DEFAULT '',
@@ -194,6 +196,27 @@ public static class SqliteDatabaseHelper
             );
             """;
         cmd.ExecuteNonQuery();
+
+        EnsureColumnExists(conn, "AppSettings", "RemotePathRetentionsJson", "TEXT NOT NULL DEFAULT '{}'");
+        EnsureColumnExists(conn, "FtpProfiles", "RemotePathRetentionsJson", "TEXT NOT NULL DEFAULT '{}'");
+    }
+
+    private static void EnsureColumnExists(SqliteConnection conn, string tableName, string columnName, string columnDefinition)
+    {
+        using var checkCmd = conn.CreateCommand();
+        checkCmd.CommandText = $"PRAGMA table_info({tableName});";
+        using var reader = checkCmd.ExecuteReader();
+        while (reader.Read())
+        {
+            if (string.Equals(reader.GetString(1), columnName, StringComparison.OrdinalIgnoreCase))
+            {
+                return;
+            }
+        }
+
+        using var alterCmd = conn.CreateCommand();
+        alterCmd.CommandText = $"ALTER TABLE {tableName} ADD COLUMN {columnName} {columnDefinition};";
+        alterCmd.ExecuteNonQuery();
     }
 
     public static bool IsFileSqliteDatabase(string filePath)
