@@ -22,7 +22,8 @@ public partial class MainWindow : Window
     private readonly AppLogger _logger;
     private readonly FtpCleanupService _ftpService;
     private readonly EmailNotificationService _emailService;
-    private readonly ObservableCollection<FtpFileCandidate> _candidates = new();
+    private readonly ObservableCollection<FtpFileCandidate> _candidates = new();
+    private readonly ObservableCollection<EmptyFolderTreeNode> _emptyFolderRoots = new();
     private readonly ObservableCollection<FileManagerEntry> _fmEntries = new();
     private readonly ObservableCollection<FileManagerEntry> _fmDisplayEntries = new();
     private string _currentFmRemotePath = "/";
@@ -59,7 +60,8 @@ public partial class MainWindow : Window
         _ftpService = ftpService;
         _emailService = emailService ?? new EmailNotificationService(logger);
 
-        GridCandidates.ItemsSource = _candidates;
+        GridCandidates.ItemsSource = _candidates;
+        TreeEmptyFolders.ItemsSource = _emptyFolderRoots;
         GridFileManager.ItemsSource = _fmDisplayEntries;
 
         _logger.OnLogMessage += line =>
@@ -450,7 +452,9 @@ public partial class MainWindow : Window
         BtnPreview.IsEnabled = !isBusy;
         BtnSendPreviewEmail.IsEnabled = !isBusy;
         BtnEmailSettings.IsEnabled = !isBusy;
-        BtnExecuteDelete.IsEnabled = !isBusy;
+        BtnExecuteDelete.IsEnabled = !isBusy;
+        if (BtnCheckEmptyFolders != null) BtnCheckEmptyFolders.IsEnabled = !isBusy;
+        if (BtnDeleteEmptyFolders != null) BtnDeleteEmptyFolders.IsEnabled = !isBusy;
         BusyProgressBar.Visibility = isBusy ? Visibility.Visible : Visibility.Collapsed;
 
         if (isBusy)
@@ -502,7 +506,8 @@ public partial class MainWindow : Window
 
     private async void BtnPreview_Click(object sender, RoutedEventArgs e)
     {
-        SetUiBusy(true);
+        SetUiBusy(true);
+        ShowEmptyFoldersPanel(false);
         try
         {
             var targetProfiles = GetTargetScanProfiles();
@@ -600,7 +605,8 @@ public partial class MainWindow : Window
             _configService.Save(_currentSettings);
         }
 
-        SetUiBusy(true);
+        SetUiBusy(true);
+        ShowEmptyFoldersPanel(false);
         try
         {
             if (_candidates.Count == 0)
@@ -656,7 +662,8 @@ public partial class MainWindow : Window
 
     private async void BtnExecuteDelete_Click(object sender, RoutedEventArgs e)
     {
-        SetUiBusy(true);
+        SetUiBusy(true);
+        ShowEmptyFoldersPanel(false);
         try
         {
             if (_candidates.Count == 0)
@@ -731,12 +738,206 @@ public partial class MainWindow : Window
 
     private void BtnSelectAll_Click(object sender, RoutedEventArgs e)
     {
+        if (GridEmptyFoldersPanel.Visibility == Visibility.Visible)
+        {
+            SetAllEmptyFoldersSelection(_emptyFolderRoots, true);
+            return;
+        }
         foreach (var item in _candidates) item.IsSelected = true;
     }
 
     private void BtnUnselectAll_Click(object sender, RoutedEventArgs e)
     {
-        foreach (var item in _candidates) item.IsSelected = false;
+        if (GridEmptyFoldersPanel.Visibility == Visibility.Visible)
+        {
+            SetAllEmptyFoldersSelection(_emptyFolderRoots, false);
+            return;
+        }
+        foreach (var item in _candidates) item.IsSelected = false;
+    }
+
+    private void ShowEmptyFoldersPanel(bool show)
+    {
+        if (GridCandidatesPanel != null)
+            GridCandidatesPanel.Visibility = show ? Visibility.Collapsed : Visibility.Visible;
+        if (GridEmptyFoldersPanel != null)
+            GridEmptyFoldersPanel.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void BtnBackToCandidates_Click(object sender, RoutedEventArgs e)
+    {
+        ShowEmptyFoldersPanel(false);
+    }
+
+    private async void BtnCheckEmptyFolders_Click(object sender, RoutedEventArgs e)
+    {
+        ShowEmptyFoldersPanel(true);
+        SetUiBusy(true);
+        try
+        {
+            var targetProfiles = GetTargetScanProfiles();
+            _emptyFolderRoots.Clear();
+            int successfulProfiles = 0;
+            var failedProfiles = new List<string>();
+
+            _logger.Info($"Bắt đầu kiểm tra thư mục trống trên {targetProfiles.Count} Site Profile...");
+
+            foreach (var profile in targetProfiles)
+            {
+                var profSettings = profile.ToSettings(_currentSettings);
+                _logger.Info($"--- [Profile: {profile.Name}] Kiểm tra thư mục trống ({profile.Host}:{profile.Port}) ---");
+                try
+                {
+                    var roots = await _ftpService.ScanEmptyFoldersAsync(profSettings, profile.Name);
+                    foreach (var root in roots)
+                    {
+                        _emptyFolderRoots.Add(root);
+                    }
+                    successfulProfiles++;
+                }
+                catch (Exception ex)
+                {
+                    _logger.Error($"[Profile: {profile.Name}] Lỗi kiểm tra thư mục trống: {ex.Message}");
+                    failedProfiles.Add($"{profile.Name}: {ex.Message}");
+                }
+            }
+
+            int totalEmpty = _emptyFolderRoots.Sum(FtpCleanupService.CountCheckableNodes);
+            TxtEmptyFoldersHeader.Text = $"Danh sách Folder Trống trên FTP ({totalEmpty} thư mục có thể xóa)";
+            _logger.Info($"Tổng kết kiểm tra Folder trống: Quét thành công {successfulProfiles}/{targetProfiles.Count} profile, tìm thấy {totalEmpty} thư mục trống.");
+
+            if (failedProfiles.Count > 0)
+            {
+                string failDetails = string.Join("\n- ", failedProfiles);
+                MessageBox.Show(
+                    $"Kiểm tra thư mục trống hoàn tất với một số cảnh báo:\n- Thành công: {successfulProfiles}/{targetProfiles.Count} profile (tìm thấy {totalEmpty} thư mục trống)\n- Thất bại ({failedProfiles.Count} profile):\n- {failDetails}",
+                    "Cảnh báo kiểm tra Folder trống",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Warning);
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.Error($"Lỗi khi kiểm tra thư mục trống: {ex.Message}");
+            MessageBox.Show($"Lỗi khi kiểm tra thư mục trống:\n{ex.Message}", "Lỗi", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+        finally
+        {
+            SetUiBusy(false);
+        }
+    }
+
+    private async void BtnDeleteEmptyFolders_Click(object sender, RoutedEventArgs e)
+    {
+        var selectedNodes = new List<EmptyFolderTreeNode>();
+        CollectSelectedEmptyFolders(_emptyFolderRoots, selectedNodes);
+
+        if (selectedNodes.Count == 0)
+        {
+            MessageBox.Show("Chưa có thư mục trống nào được chọn để xóa.", "Thông báo", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        var confirm = MessageBox.Show(
+            $"Bạn có chắc chắn muốn XÓA VĨNH VIỄN {selectedNodes.Count} thư mục trống đã chọn trên FTP Server không?",
+            "Xác nhận xóa Folder trống",
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Warning);
+
+        if (confirm != MessageBoxResult.Yes) return;
+
+        SetUiBusy(true);
+        try
+        {
+            int totalDeleted = 0;
+            int totalFailed = 0;
+            var deletedByProfile = new Dictionary<string, HashSet<string>>(StringComparer.OrdinalIgnoreCase);
+            var profilesByName = _currentSettings.Profiles
+                .GroupBy(p => p.Name, StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
+
+            foreach (var group in selectedNodes.GroupBy(n => n.ProfileName ?? string.Empty, StringComparer.OrdinalIgnoreCase))
+            {
+                FtpSettings profSettings = profilesByName.TryGetValue(group.Key, out var prof)
+                    ? prof.ToSettings(_currentSettings)
+                    : _currentSettings;
+
+                var (deletedPaths, failed) = await _ftpService.DeleteEmptyDirectoriesAsync(
+                    profSettings,
+                    group.Select(n => n.FullPath));
+
+                totalDeleted += deletedPaths.Count;
+                totalFailed += failed;
+                deletedByProfile[group.Key] = new HashSet<string>(deletedPaths, StringComparer.OrdinalIgnoreCase);
+            }
+
+            PruneDeletedEmptyFolders(_emptyFolderRoots, deletedByProfile);
+
+            int remainingEmpty = _emptyFolderRoots.Sum(FtpCleanupService.CountCheckableNodes);
+            TxtEmptyFoldersHeader.Text = $"Danh sách Folder Trống trên FTP ({remainingEmpty} thư mục có thể xóa)";
+
+            _logger.Info($"Hoàn tất xóa thư mục trống: Đã xóa {totalDeleted}, Lỗi {totalFailed}.");
+            MessageBox.Show(
+                $"Hoàn tất xóa thư mục trống:\n- Đã xóa: {totalDeleted}\n- Lỗi: {totalFailed}",
+                "Kết quả xóa Folder trống",
+                MessageBoxButton.OK,
+                totalFailed > 0 ? MessageBoxImage.Warning : MessageBoxImage.Information);
+        }
+        catch (Exception ex)
+        {
+            _logger.Error($"Lỗi khi xóa thư mục trống: {ex.Message}");
+            MessageBox.Show($"Lỗi khi xóa thư mục trống:\n{ex.Message}", "Lỗi", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+        finally
+        {
+            SetUiBusy(false);
+        }
+    }
+
+    private static void SetAllEmptyFoldersSelection(IEnumerable<EmptyFolderTreeNode> nodes, bool isSelected)
+    {
+        foreach (var node in nodes)
+        {
+            if (node.IsCheckable)
+            {
+                node.IsSelected = isSelected;
+            }
+            else
+            {
+                SetAllEmptyFoldersSelection(node.Children, isSelected);
+            }
+        }
+    }
+
+    private static void CollectSelectedEmptyFolders(IEnumerable<EmptyFolderTreeNode> nodes, List<EmptyFolderTreeNode> result)
+    {
+        foreach (var node in nodes)
+        {
+            if (node.IsCheckable && node.IsSelected)
+            {
+                result.Add(node);
+            }
+            CollectSelectedEmptyFolders(node.Children, result);
+        }
+    }
+
+    private static void PruneDeletedEmptyFolders(
+        ObservableCollection<EmptyFolderTreeNode> nodes,
+        Dictionary<string, HashSet<string>> deletedByProfile)
+    {
+        for (int i = nodes.Count - 1; i >= 0; i--)
+        {
+            var node = nodes[i];
+            PruneDeletedEmptyFolders(node.Children, deletedByProfile);
+
+            bool isDeleted = deletedByProfile.TryGetValue(node.ProfileName ?? string.Empty, out var deletedSet) &&
+                             deletedSet.Contains(node.FullPath);
+
+            if (isDeleted || (!node.IsCheckable && node.Children.Count == 0))
+            {
+                nodes.RemoveAt(i);
+            }
+        }
     }
 
     // =========================================================================

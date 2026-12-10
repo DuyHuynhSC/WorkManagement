@@ -352,6 +352,15 @@
                                                         <TextBlock Text="Thực Hiện Backup &amp; Xóa" VerticalAlignment="Center" FontWeight="Bold"/>
                                                     </StackPanel>
                                                 </Button>
+
+                                                <Button x:Name="BtnCheckEmptyFolders" Style="{StaticResource AppOutlinedButtonStyle}"
+                                                        Height="34" Padding="12,0" Margin="0,2,8,2" Click="BtnCheckEmptyFolders_Click"
+                                                        ToolTip="Quét và liệt kê các thư mục trống theo dạng cây để chọn xóa">
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <materialDesign:PackIcon Kind="FolderRemoveOutline" Width="17" Height="17" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                                                        <TextBlock Text="Kiểm tra Folder trống" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                                                    </StackPanel>
+                                                </Button>
                                             </WrapPanel>
                                         </DockPanel>
 
@@ -360,7 +369,7 @@
                                     </Grid>
 
                                     <!-- CANDIDATE FILES DATAGRID -->
-                                    <Grid Grid.Row="1">
+                                    <Grid x:Name="GridCandidatesPanel" Grid.Row="1" Visibility="Visible">
                                         <Grid.RowDefinitions>
                                             <RowDefinition Height="Auto"/>
                                             <RowDefinition Height="*"/>
@@ -409,6 +418,97 @@
                                                                      Foreground="{DynamicResource AppSecondaryTextBrush}" Opacity="0.45"
                                                                      HorizontalAlignment="Center" Margin="0,0,0,6"/>
                                             <TextBlock Text="Chưa có dữ liệu quét (Nhấn 'Xem Trước (Preview)' để kiểm tra các thư mục FTP)"
+                                                       FontSize="12" FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource AppSecondaryTextBrush}" Opacity="0.7"
+                                                       HorizontalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Grid>
+
+                                    <!-- EMPTY FOLDERS TREE PANEL -->
+                                    <Grid x:Name="GridEmptyFoldersPanel" Grid.Row="1" Visibility="Collapsed">
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="*"/>
+                                        </Grid.RowDefinitions>
+
+                                        <DockPanel Grid.Row="0" Margin="0,0,0,6">
+                                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                                <Button x:Name="BtnDeleteEmptyFolders" Style="{StaticResource AppDangerButtonStyle}"
+                                                        Height="30" Padding="12,0" Margin="0,0,8,0" Click="BtnDeleteEmptyFolders_Click">
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <materialDesign:PackIcon Kind="DeleteOutline" Width="16" Height="16" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                                                        <TextBlock Text="Xóa Folder đã chọn" VerticalAlignment="Center" FontSize="12" FontWeight="Bold"/>
+                                                    </StackPanel>
+                                                </Button>
+                                                <Button x:Name="BtnBackToCandidates" Style="{StaticResource AppOutlinedButtonStyle}"
+                                                        Height="30" Padding="10,0" Click="BtnBackToCandidates_Click">
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <materialDesign:PackIcon Kind="ArrowLeft" Width="15" Height="15" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                                                        <TextBlock Text="Quay lại Danh sách File" VerticalAlignment="Center" FontSize="12" FontWeight="SemiBold"/>
+                                                    </StackPanel>
+                                                </Button>
+                                            </StackPanel>
+
+                                            <StackPanel Orientation="Horizontal" DockPanel.Dock="Left" VerticalAlignment="Center">
+                                                <materialDesign:PackIcon Kind="FolderRemoveOutline" Width="18" Height="18"
+                                                                         Foreground="{DynamicResource AppSectionIconBrush}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                                <TextBlock x:Name="TxtEmptyFoldersHeader" Text="Danh sách Folder Trống trên FTP (Dạng cây thư mục)"
+                                                           FontWeight="Bold" FontSize="13" VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                        </DockPanel>
+
+                                        <TreeView x:Name="TreeEmptyFolders" Grid.Row="1"
+                                                  BorderThickness="1" BorderBrush="{DynamicResource AppSubtlePanelBorderBrush}"
+                                                  Padding="6" VirtualizingStackPanel.IsVirtualizing="False">
+                                            <TreeView.ItemContainerStyle>
+                                                <Style TargetType="TreeViewItem" BasedOn="{StaticResource MaterialDesignTreeViewItem}">
+                                                    <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}"/>
+                                                </Style>
+                                            </TreeView.ItemContainerStyle>
+                                            <TreeView.ItemTemplate>
+                                                <HierarchicalDataTemplate ItemsSource="{Binding Children}">
+                                                    <StackPanel Orientation="Horizontal" Margin="0,2">
+                                                        <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                                  VerticalAlignment="Center" Margin="0,0,6,0" Cursor="Hand">
+                                                            <CheckBox.Style>
+                                                                <Style TargetType="CheckBox" BasedOn="{StaticResource MaterialDesignCheckBox}">
+                                                                    <Setter Property="Visibility" Value="Visible"/>
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding IsCheckable}" Value="False">
+                                                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </CheckBox.Style>
+                                                        </CheckBox>
+                                                        <materialDesign:PackIcon Kind="FolderOutline" Width="16" Height="16"
+                                                                                 Foreground="{DynamicResource AppSectionIconBrush}"
+                                                                                 VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="12.5" VerticalAlignment="Center"/>
+                                                        <TextBlock Text="{Binding StatusText, StringFormat=' ({0})'}"
+                                                                   FontSize="11.5" Foreground="{DynamicResource AppSecondaryTextBrush}"
+                                                                   VerticalAlignment="Center" Margin="4,0,0,0"/>
+                                                    </StackPanel>
+                                                </HierarchicalDataTemplate>
+                                            </TreeView.ItemTemplate>
+                                        </TreeView>
+
+                                        <!-- Empty State Overlay -->
+                                        <StackPanel Grid.Row="1" VerticalAlignment="Center" HorizontalAlignment="Center" IsHitTestVisible="False">
+                                            <StackPanel.Style>
+                                                <Style TargetType="StackPanel">
+                                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding Items.Count, ElementName=TreeEmptyFolders}" Value="0">
+                                                            <Setter Property="Visibility" Value="Visible"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </StackPanel.Style>
+                                            <materialDesign:PackIcon Kind="FolderCheckOutline" Width="36" Height="36"
+                                                                     Foreground="{DynamicResource AppSecondaryTextBrush}" Opacity="0.45"
+                                                                     HorizontalAlignment="Center" Margin="0,0,0,6"/>
+                                            <TextBlock Text="Không tìm thấy thư mục trống nào trên các đường dẫn đã cấu hình"
                                                        FontSize="12" FontWeight="SemiBold"
                                                        Foreground="{DynamicResource AppSecondaryTextBrush}" Opacity="0.7"
                                                        HorizontalAlignment="Center"/>
