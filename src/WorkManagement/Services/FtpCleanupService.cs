@@ -725,19 +725,21 @@ public class FtpCleanupService
     public async Task<List<EmptyFolderTreeNode>> ScanEmptyFoldersAsync(
         FtpSettings settings,
         string profileName,
+        int minDepth = 3,
         CancellationToken ct = default)
     {
+        int effectiveMinDepth = minDepth < 1 ? 1 : minDepth;
         var roots = new List<EmptyFolderTreeNode>();
         var targetPaths = NormalizeRemotePaths(settings.RemotePaths);
 
         await using var client = CreateClient(settings);
-        _logger.Info($"Đang kết nối tới {settings.Host}:{settings.Port} để kiểm tra thư mục trống...");
+        _logger.Info($"Đang kết nối tới {settings.Host}:{settings.Port} để kiểm tra thư mục trống (từ cấp {effectiveMinDepth})...");
         await ConnectOptimizedAsync(client, settings, ct);
 
         foreach (string remoteRoot in targetPaths)
         {
             ct.ThrowIfCancellationRequested();
-            _logger.Info($"Đang quét thư mục trống tại: {remoteRoot}");
+            _logger.Info($"Đang quét thư mục trống tại: {remoteRoot} (độ sâu tối thiểu: {effectiveMinDepth})");
 
             var (rootNode, _) = await ScanEmptyDirectoryNodeAsync(
                 remoteRoot,
@@ -746,7 +748,8 @@ public class FtpCleanupService
                 settings,
                 (path, token) => client.GetListing(path, FtpListOption.Auto, token),
                 isRoot: true,
-                ct);
+                minDepth: effectiveMinDepth,
+                ct: ct);
 
             if (rootNode != null)
             {
@@ -755,8 +758,18 @@ public class FtpCleanupService
         }
 
         int emptyCount = roots.Sum(CountCheckableNodes);
-        _logger.Info($"Kiểm tra hoàn tất [{profileName}]: Tìm thấy {emptyCount} thư mục trống có thể xóa.");
+        _logger.Info($"Kiểm tra hoàn tất [{profileName}]: Tìm thấy {emptyCount} thư mục trống (cấp >= {effectiveMinDepth}) có thể xóa.");
         return roots;
+    }
+
+    public static int GetPathDepth(string remotePath)
+    {
+        if (string.IsNullOrWhiteSpace(remotePath)) return 0;
+        return remotePath
+            .Replace('\\', '/')
+            .Trim('/')
+            .Split('/', StringSplitOptions.RemoveEmptyEntries)
+            .Length;
     }
 
     public async Task<(EmptyFolderTreeNode? Node, bool HasFilesOrProtected)> ScanEmptyDirectoryNodeAsync(
@@ -766,9 +779,11 @@ public class FtpCleanupService
         FtpSettings settings,
         Func<string, CancellationToken, Task<FtpListItem[]>> listDirectoryAsync,
         bool isRoot,
-        CancellationToken ct)
+        int minDepth = 3,
+        CancellationToken ct = default)
     {
         ct.ThrowIfCancellationRequested();
+        int effectiveMinDepth = minDepth < 1 ? 1 : minDepth;
 
         if (!isRoot && DateFilterRule.IsExcludedDirectory(currentPath, settings.ExcludePatterns))
         {
@@ -809,7 +824,8 @@ public class FtpCleanupService
                     settings,
                     listDirectoryAsync,
                     isRoot: false,
-                    ct);
+                    minDepth: effectiveMinDepth,
+                    ct: ct);
 
                 if (childHasFilesOrProtected)
                 {
@@ -828,12 +844,14 @@ public class FtpCleanupService
         }
 
         bool isEffectivelyEmpty = !hasFileOrLink && !hasFilesOrProtectedChild;
+        int depth = GetPathDepth(currentPath);
+        bool canBeDeleted = isEffectivelyEmpty && depth >= effectiveMinDepth;
 
         if (isRoot)
         {
             if (emptyBranchChildren.Count == 0)
             {
-                return (null, hasFileOrLink || hasFilesOrProtectedChild);
+                return (null, !isEffectivelyEmpty);
             }
 
             var rootNode = new EmptyFolderTreeNode
@@ -855,21 +873,23 @@ public class FtpCleanupService
             return (rootNode, false);
         }
 
-        if (!isEffectivelyEmpty && emptyBranchChildren.Count == 0)
+        if (!canBeDeleted && emptyBranchChildren.Count == 0)
         {
-            return (null, true);
+            return (null, !isEffectivelyEmpty);
         }
+
+        string statusText = canBeDeleted
+            ? (emptyBranchChildren.Count == 0 ? "Trống (0 file)" : "Chỉ chứa thư mục trống")
+            : (isEffectivelyEmpty ? "Chứa thư mục trống" : "Chứa file & thư mục trống");
 
         var node = new EmptyFolderTreeNode
         {
             Name = displayName,
             FullPath = currentPath,
             ProfileName = profileName,
-            IsCheckable = isEffectivelyEmpty,
+            IsCheckable = canBeDeleted,
             IsExpanded = true,
-            StatusText = isEffectivelyEmpty
-                ? (emptyBranchChildren.Count == 0 ? "Trống (0 file)" : "Chỉ chứa thư mục trống")
-                : "Chứa file & thư mục trống"
+            StatusText = statusText
         };
 
         foreach (var child in emptyBranchChildren.OrderBy(c => c.Name, StringComparer.OrdinalIgnoreCase))

@@ -57,7 +57,8 @@ public class EmptyFolderScannerTests
             settings,
             (path, _) => Task.FromResult(fakeFs.TryGetValue(path, out var items) ? items : Array.Empty<FtpListItem>()),
             isRoot: true,
-            CancellationToken.None);
+            minDepth: 2,
+            ct: CancellationToken.None);
 
         Assert.NotNull(root);
         Assert.False(root!.IsCheckable);
@@ -126,5 +127,107 @@ public class EmptyFolderScannerTests
 
         Assert.Equal("/root/AllEmpty/Sub1/Deep", sorted[0]);
         Assert.Equal("/root/AllEmpty", sorted[^1]);
+    }
+
+    [Fact]
+    public async Task ScanEmptyDirectoryNodeAsync_DefaultMinDepth3_HidesLevel2EmptyAndShowsLevel3Empty()
+    {
+        var service = new FtpCleanupService(new AppLogger());
+        var settings = new FtpSettings();
+
+        var fakeFs = new Dictionary<string, FtpListItem[]>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["/UCDtoFJN"] = new[]
+            {
+                new FtpListItem { Type = FtpObjectType.Directory, Name = "TenDuAN_Empty", FullName = "/UCDtoFJN/TenDuAN_Empty" },
+                new FtpListItem { Type = FtpObjectType.Directory, Name = "TenDuAN", FullName = "/UCDtoFJN/TenDuAN" }
+            },
+            ["/UCDtoFJN/TenDuAN_Empty"] = Array.Empty<FtpListItem>(),
+            ["/UCDtoFJN/TenDuAN"] = new[]
+            {
+                new FtpListItem { Type = FtpObjectType.Directory, Name = "FolderTrong", FullName = "/UCDtoFJN/TenDuAN/FolderTrong" },
+                new FtpListItem { Type = FtpObjectType.Directory, Name = "FolderTrong2", FullName = "/UCDtoFJN/TenDuAN/FolderTrong2" }
+            },
+            ["/UCDtoFJN/TenDuAN/FolderTrong"] = Array.Empty<FtpListItem>(),
+            ["/UCDtoFJN/TenDuAN/FolderTrong2"] = new[]
+            {
+                new FtpListItem { Type = FtpObjectType.Directory, Name = "SubTrong", FullName = "/UCDtoFJN/TenDuAN/FolderTrong2/SubTrong" }
+            },
+            ["/UCDtoFJN/TenDuAN/FolderTrong2/SubTrong"] = Array.Empty<FtpListItem>()
+        };
+
+        var (root, _) = await service.ScanEmptyDirectoryNodeAsync(
+            "/UCDtoFJN",
+            "/UCDtoFJN",
+            "SiteA",
+            settings,
+            (path, _) => Task.FromResult(fakeFs.TryGetValue(path, out var items) ? items : Array.Empty<FtpListItem>()),
+            isRoot: true,
+            ct: CancellationToken.None);
+
+        Assert.NotNull(root);
+        Assert.False(root!.IsCheckable);
+
+        // TenDuAN_Empty (cấp 2, trống hoàn toàn) không hiển thị; chỉ hiển thị TenDuAN
+        Assert.Single(root.Children);
+        var tenDuAn = root.Children[0];
+        Assert.Equal("TenDuAN", tenDuAn.Name);
+        Assert.False(tenDuAn.IsCheckable);
+
+        Assert.Equal(2, tenDuAn.Children.Count);
+        var folderTrong = tenDuAn.Children[0];
+        Assert.Equal("FolderTrong", folderTrong.Name);
+        Assert.True(folderTrong.IsCheckable);
+
+        var folderTrong2 = tenDuAn.Children[1];
+        Assert.Equal("FolderTrong2", folderTrong2.Name);
+        Assert.True(folderTrong2.IsCheckable);
+        Assert.Single(folderTrong2.Children);
+        Assert.Equal("SubTrong", folderTrong2.Children[0].Name);
+        Assert.True(folderTrong2.Children[0].IsCheckable);
+
+        Assert.Equal(3, FtpCleanupService.CountCheckableNodes(root));
+    }
+
+    [Fact]
+    public async Task ScanEmptyDirectoryNodeAsync_CustomMinDepth2_ShowsLevel2Empty()
+    {
+        var service = new FtpCleanupService(new AppLogger());
+        var settings = new FtpSettings();
+
+        var fakeFs = new Dictionary<string, FtpListItem[]>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["/UCDtoFJN"] = new[]
+            {
+                new FtpListItem { Type = FtpObjectType.Directory, Name = "TenDuAN_Empty", FullName = "/UCDtoFJN/TenDuAN_Empty" }
+            },
+            ["/UCDtoFJN/TenDuAN_Empty"] = Array.Empty<FtpListItem>()
+        };
+
+        var (root, _) = await service.ScanEmptyDirectoryNodeAsync(
+            "/UCDtoFJN",
+            "/UCDtoFJN",
+            "SiteA",
+            settings,
+            (path, _) => Task.FromResult(fakeFs.TryGetValue(path, out var items) ? items : Array.Empty<FtpListItem>()),
+            isRoot: true,
+            minDepth: 2,
+            ct: CancellationToken.None);
+
+        Assert.NotNull(root);
+        Assert.Single(root!.Children);
+        Assert.Equal("TenDuAN_Empty", root.Children[0].Name);
+        Assert.True(root.Children[0].IsCheckable);
+    }
+
+    [Theory]
+    [InlineData("/", 0)]
+    [InlineData("/UCDtoFJN", 1)]
+    [InlineData("/UCDtoFJN/TenDuAN", 2)]
+    [InlineData("/UCDtoFJN/TenDuAN/FolderTrong", 3)]
+    [InlineData(@"UCDtoFJN\TenDuAN\FolderTrong", 3)]
+    public void GetPathDepth_CountsSegmentsAccurately(string path, int expectedDepth)
+    {
+        Assert.Equal(expectedDepth, FtpCleanupService.GetPathDepth(path));
     }
 }

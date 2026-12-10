@@ -454,7 +454,8 @@ public partial class MainWindow : Window
         BtnEmailSettings.IsEnabled = !isBusy;
         BtnExecuteDelete.IsEnabled = !isBusy;
         if (BtnCheckEmptyFolders != null) BtnCheckEmptyFolders.IsEnabled = !isBusy;
-        if (BtnDeleteEmptyFolders != null) BtnDeleteEmptyFolders.IsEnabled = !isBusy;
+        if (BtnDeleteEmptyFolders != null) BtnDeleteEmptyFolders.IsEnabled = !isBusy;
+        if (TxtEmptyFolderMinDepth != null) TxtEmptyFolderMinDepth.IsEnabled = !isBusy;
         BusyProgressBar.Visibility = isBusy ? Visibility.Visible : Visibility.Collapsed;
 
         if (isBusy)
@@ -771,6 +772,16 @@ public partial class MainWindow : Window
 
     private async void BtnCheckEmptyFolders_Click(object sender, RoutedEventArgs e)
     {
+        int minDepth = 3;
+        if (TxtEmptyFolderMinDepth != null)
+        {
+            if (!int.TryParse(TxtEmptyFolderMinDepth.Text?.Trim(), out minDepth) || minDepth < 1)
+            {
+                minDepth = 3;
+            }
+            TxtEmptyFolderMinDepth.Text = minDepth.ToString();
+        }
+
         ShowEmptyFoldersPanel(true);
         SetUiBusy(true);
         try
@@ -780,7 +791,7 @@ public partial class MainWindow : Window
             int successfulProfiles = 0;
             var failedProfiles = new List<string>();
 
-            _logger.Info($"Bắt đầu kiểm tra thư mục trống trên {targetProfiles.Count} Site Profile...");
+            _logger.Info($"Bắt đầu kiểm tra thư mục trống (từ cấp {minDepth}) trên {targetProfiles.Count} Site Profile...");
 
             foreach (var profile in targetProfiles)
             {
@@ -788,7 +799,7 @@ public partial class MainWindow : Window
                 _logger.Info($"--- [Profile: {profile.Name}] Kiểm tra thư mục trống ({profile.Host}:{profile.Port}) ---");
                 try
                 {
-                    var roots = await _ftpService.ScanEmptyFoldersAsync(profSettings, profile.Name);
+                    var roots = await _ftpService.ScanEmptyFoldersAsync(profSettings, profile.Name, minDepth);
                     foreach (var root in roots)
                     {
                         _emptyFolderRoots.Add(root);
@@ -803,7 +814,7 @@ public partial class MainWindow : Window
             }
 
             int totalEmpty = _emptyFolderRoots.Sum(FtpCleanupService.CountCheckableNodes);
-            TxtEmptyFoldersHeader.Text = $"Danh sách Folder Trống trên FTP ({totalEmpty} thư mục có thể xóa)";
+            TxtEmptyFoldersHeader.Text = $"Danh sách Folder Trống trên FTP (từ cấp {minDepth} - {totalEmpty} thư mục có thể xóa)";
             _logger.Info($"Tổng kết kiểm tra Folder trống: Quét thành công {successfulProfiles}/{targetProfiles.Count} profile, tìm thấy {totalEmpty} thư mục trống.");
 
             if (failedProfiles.Count > 0)
