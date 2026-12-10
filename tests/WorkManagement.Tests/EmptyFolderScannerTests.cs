@@ -18,7 +18,7 @@ public class EmptyFolderScannerTests
         var service = new FtpCleanupService(logger);
         var settings = new FtpSettings
         {
-            ExcludePatterns = new List<string> { "ExcludedDir" }
+            ExcludePatterns = "ExcludedDir"
         };
 
         var fakeFs = new Dictionary<string, FtpListItem[]>(StringComparer.OrdinalIgnoreCase)
