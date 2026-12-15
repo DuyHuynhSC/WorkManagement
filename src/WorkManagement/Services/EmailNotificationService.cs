@@ -4,6 +4,7 @@ using System.Linq;
 using System.Net;
 using System.Net.Mail;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using WorkManagement.Helpers;
@@ -180,6 +181,7 @@ public class EmailNotificationService
             {
                 sb.AppendLine("<th style='padding: 8px 10px; border: 1px solid #334155; width: 120px;'>Site Profile</th>");
             }
+            sb.AppendLine("<th style='padding: 8px 10px; border: 1px solid #334155; width: 130px;'>Tên dự án</th>");
             sb.AppendLine("<th style='padding: 8px 10px; border: 1px solid #334155;'>Đường dẫn FTP (Remote Path)</th>");
             sb.AppendLine("<th style='padding: 8px 10px; border: 1px solid #334155; width: 150px;'>Ngày Upload</th>");
             sb.AppendLine("<th style='padding: 8px 10px; border: 1px solid #334155; width: 130px; text-align: right;'>Dung lượng (MB)</th>");
@@ -199,6 +201,8 @@ public class EmailNotificationService
                     string pName = string.IsNullOrWhiteSpace(item.ProfileName) ? settings.SelectedProfileName : item.ProfileName;
                     sb.AppendLine($"<td style='padding: 6px 10px; border: 1px solid #E2E8F0; font-weight: 600;'>{WebUtility.HtmlEncode(pName)}</td>");
                 }
+                string projectName = ExtractProjectName(item.FullPath);
+                sb.AppendLine($"<td style='padding: 6px 10px; border: 1px solid #E2E8F0; font-weight: 600;'>{WebUtility.HtmlEncode(projectName)}</td>");
                 sb.AppendLine($"<td style='padding: 6px 10px; border: 1px solid #E2E8F0; font-family: Consolas, monospace;'>{WebUtility.HtmlEncode(item.FullPath)}</td>");
                 sb.AppendLine($"<td style='padding: 6px 10px; border: 1px solid #E2E8F0;'>{item.ModifiedDate:yyyy-MM-dd HH:mm:ss}</td>");
                 sb.AppendLine($"<td style='padding: 6px 10px; border: 1px solid #E2E8F0; text-align: right;'>{item.SizeMb:N2}</td>");
@@ -213,6 +217,112 @@ public class EmailNotificationService
         sb.AppendLine("<p style='margin-top: 16px; font-size: 11.5px; color: #64748B;'>Email này được gửi tự động từ công cụ <strong>WorkManagement</strong>.</p>");
         sb.AppendLine("</div></div></body></html>");
         return sb.ToString();
+    }
+
+    /// <summary>
+    /// Extracts the project name from the 2nd folder segment of a remote FTP file path.
+    /// </summary>
+    public static string ExtractProjectName(string? remoteFilePath)
+    {
+        if (string.IsNullOrWhiteSpace(remoteFilePath)) return string.Empty;
+
+        var segments = remoteFilePath
+            .Replace('\\', '/')
+            .Split('/', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+        return segments.Length >= 3 ? segments[1] : string.Empty;
+    }
+
+    /// <summary>
+    /// Prepares an HTML email body for direct WYSIWYG editing inside a WPF WebBrowser control.
+    /// </summary>
+    public static string PrepareEditablePreviewHtml(string htmlBody)
+    {
+        string result = htmlBody ?? string.Empty;
+
+        if (!Regex.IsMatch(result, @"<meta[^>]*http-equiv\s*=\s*[""']X-UA-Compatible[""']", RegexOptions.IgnoreCase))
+        {
+            if (Regex.IsMatch(result, @"<head\b[^>]*>", RegexOptions.IgnoreCase))
+            {
+                result = Regex.Replace(
+                    result,
+                    @"(<head\b[^>]*>)",
+                    "$1<meta http-equiv='X-UA-Compatible' content='IE=edge'/>",
+                    RegexOptions.IgnoreCase);
+            }
+            else
+            {
+                result = "<head><meta http-equiv='X-UA-Compatible' content='IE=edge'/></head>" + result;
+            }
+        }
+
+        if (!Regex.IsMatch(result, @"<body\b[^>]*\bcontenteditable\b", RegexOptions.IgnoreCase))
+        {
+            result = Regex.Replace(
+                result,
+                @"<body(?=\s|>)",
+                "<body contenteditable=\"true\"",
+                RegexOptions.IgnoreCase);
+        }
+
+        const string previewScript = """
+<script id="__wm_preview_script">
+function __wmGetCleanHtml() {
+    var clone = document.documentElement.cloneNode(true);
+    var s = clone.querySelector('#__wm_preview_script');
+    if (s && s.parentNode) s.parentNode.removeChild(s);
+    var b = clone.querySelector('body');
+    if (b) b.removeAttribute('contenteditable');
+    return '<!DOCTYPE html>\n' + clone.outerHTML;
+}
+</script>
+""";
+
+        if (!result.Contains("__wm_preview_script", StringComparison.OrdinalIgnoreCase))
+        {
+            if (Regex.IsMatch(result, @"</body>", RegexOptions.IgnoreCase))
+            {
+                result = Regex.Replace(
+                    result,
+                    @"</body>",
+                    previewScript + "\n</body>",
+                    RegexOptions.IgnoreCase);
+            }
+            else
+            {
+                result += "\n" + previewScript;
+            }
+        }
+
+        return result;
+    }
+
+    /// <summary>
+    /// Removes temporary preview/editing attributes and scripts from an edited HTML email body.
+    /// </summary>
+    public static string SanitizeEditedHtml(string? rawHtml)
+    {
+        if (string.IsNullOrWhiteSpace(rawHtml)) return string.Empty;
+
+        string cleaned = Regex.Replace(
+            rawHtml,
+            @"<script[^>]*id\s*=\s*[""']__wm_preview_script[""'][^>]*>[\s\S]*?</script>",
+            string.Empty,
+            RegexOptions.IgnoreCase);
+
+        cleaned = Regex.Replace(
+            cleaned,
+            @"<meta[^>]*http-equiv\s*=\s*[""']X-UA-Compatible[""'][^>]*\/?>",
+            string.Empty,
+            RegexOptions.IgnoreCase);
+
+        cleaned = Regex.Replace(
+            cleaned,
+            @"\s+contenteditable(?:\s*=\s*(?:""[^""]*""|'[^']*'|[^\s>]+))?",
+            string.Empty,
+            RegexOptions.IgnoreCase);
+
+        return cleaned.Trim();
     }
 
     private static string BuildRemotePathsHtml(FtpSettings settings)
@@ -247,6 +357,24 @@ public class EmailNotificationService
         CancellationToken ct = default,
         bool? isMultiProfile = null)
     {
+        DateTime now = DateTime.Now;
+        int selectedCount = candidates?.Count(c => c.IsSelected) ?? 0;
+        string subject = BuildPreviewSubject(settings, selectedCount, now, candidates, isMultiProfile);
+        string htmlBody = BuildPreviewHtmlBody(settings, candidates ?? Array.Empty<FtpFileCandidate>(), now);
+
+        await SendCustomEmailAsync(settings, subject, htmlBody, overrideRecipients: null, ct: ct);
+    }
+
+    /// <summary>
+    /// Sends an HTML email with custom subject, body, and optional recipient override.
+    /// </summary>
+    public async Task SendCustomEmailAsync(
+        FtpSettings settings,
+        string subject,
+        string htmlBody,
+        IReadOnlyList<string>? overrideRecipients = null,
+        CancellationToken ct = default)
+    {
         if (string.IsNullOrWhiteSpace(settings.SmtpHost))
         {
             throw new InvalidOperationException("Chưa cấu hình địa chỉ máy chủ SMTP (SmtpHost). Vui lòng mở 'Cấu hình Email' để thiết lập.");
@@ -259,7 +387,8 @@ public class EmailNotificationService
                 "Vui lòng đổi Port sang 25 (hoặc 587) của Outgoing Server (SMTP) trong Thunderbird!");
         }
 
-        var recipients = settings.RecipientEmails?
+        var recipientSource = overrideRecipients ?? settings.RecipientEmails;
+        var recipients = recipientSource?
             .SelectMany(ParseRecipientEmails)
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList() ?? new List<string>();
@@ -269,26 +398,26 @@ public class EmailNotificationService
             throw new InvalidOperationException("Danh sách người nhận (Recipient Emails) đang trống hoặc không hợp lệ. Vui lòng nhập ít nhất 1 địa chỉ email.");
         }
 
+        if (string.IsNullOrWhiteSpace(subject))
+        {
+            throw new InvalidOperationException("Tiêu đề email (Subject) không được để trống.");
+        }
+
         string fromAddress = ResolveSenderEmail(settings);
         if (string.IsNullOrWhiteSpace(fromAddress) || !MailAddress.TryCreate(fromAddress, out _))
         {
             throw new InvalidOperationException("Địa chỉ Email người gửi (Sender Email) chưa hợp lệ (VD: duy-hd@fujinet.net).");
         }
 
-        DateTime now = DateTime.Now;
-        int selectedCount = candidates?.Count(c => c.IsSelected) ?? 0;
-        string subject = BuildPreviewSubject(settings, selectedCount, now, candidates, isMultiProfile);
-        string htmlBody = BuildPreviewHtmlBody(settings, candidates ?? Array.Empty<FtpFileCandidate>(), now);
-
         int smtpPort = settings.SmtpPort > 0 ? settings.SmtpPort : 25;
-        _logger.Info($"Đang gửi email kết quả Xem trước ({selectedCount} file) tới {recipients.Count} thành viên ({string.Join(", ", recipients)}) qua {settings.SmtpHost}:{smtpPort}...");
+        _logger.Info($"Đang gửi email báo cáo Xem trước tới {recipients.Count} thành viên ({string.Join(", ", recipients)}) qua {settings.SmtpHost}:{smtpPort}...");
 
         using var message = new MailMessage
         {
             From = new MailAddress(fromAddress, "WorkManagement Notification", Encoding.UTF8),
-            Subject = subject,
+            Subject = subject.Trim(),
             SubjectEncoding = Encoding.UTF8,
-            Body = htmlBody,
+            Body = htmlBody ?? string.Empty,
             BodyEncoding = Encoding.UTF8,
             IsBodyHtml = true
         };

@@ -643,11 +643,56 @@ public partial class MainWindow : Window
                 }
             }
 
-            await _emailService.SendPreviewReportAsync(_currentSettings, _candidates, isMultiProfile: GetTargetScanProfiles().Count > 1);
-            MessageBox.Show(
-                $"Đã gửi kết quả Xem Trước ({_candidates.Count(c => c.IsSelected)} file) thành công tới {_currentSettings.RecipientEmails.Count} địa chỉ email:\n- {string.Join("\n- ", _currentSettings.RecipientEmails)}",
-                "Gửi Email Thành Công",
-                MessageBoxButton.OK,
+            bool isMultiProfile = GetTargetScanProfiles().Count > 1;
+            int selectedCount = _candidates.Count(c => c.IsSelected);
+
+            SetUiBusy(false);
+            var action = WorkManagement.Views.SendPreviewEmailOptionDialog.Show(
+                this,
+                selectedCount,
+                _currentSettings.RecipientEmails.Count);
+
+            if (action == WorkManagement.Views.SendPreviewEmailAction.Cancel)
+            {
+                return;
+            }
+
+            IReadOnlyList<string> sentRecipients = _currentSettings.RecipientEmails;
+
+            if (action == WorkManagement.Views.SendPreviewEmailAction.SendImmediately)
+            {
+                SetUiBusy(true);
+                await _emailService.SendPreviewReportAsync(_currentSettings, _candidates, isMultiProfile: isMultiProfile);
+            }
+            else
+            {
+                DateTime now = DateTime.Now;
+                string subject = _emailService.BuildPreviewSubject(_currentSettings, selectedCount, now, _candidates, isMultiProfile);
+                string htmlBody = _emailService.BuildPreviewHtmlBody(_currentSettings, _candidates, now);
+
+                var previewWin = new WorkManagement.Views.EmailPreviewWindow(_currentSettings.RecipientEmails, subject, htmlBody)
+                {
+                    Owner = this
+                };
+
+                if (previewWin.ShowDialog() != true)
+                {
+                    return;
+                }
+
+                SetUiBusy(true);
+                await _emailService.SendCustomEmailAsync(
+                    _currentSettings,
+                    previewWin.EditedSubject,
+                    previewWin.EditedHtmlBody,
+                    previewWin.EditedRecipients);
+                sentRecipients = previewWin.EditedRecipients;
+            }
+
+            MessageBox.Show(
+                $"Đã gửi kết quả Xem Trước ({selectedCount} file) thành công tới {sentRecipients.Count} địa chỉ email:\n- {string.Join("\n- ", sentRecipients)}",
+                "Gửi Email Thành Công",
+                MessageBoxButton.OK,
                 MessageBoxImage.Information);
         }
         catch (Exception ex)

@@ -158,4 +158,92 @@ public class EmailNotificationServiceTests
 
         Assert.Contains("Profile: Multi Profile", subject);
     }
+
+    [Theory]
+    [InlineData("/FJNtoUCD/CUORE/20261130_納品_CUORE.zip", "CUORE")]
+    [InlineData("/FJNtoUCD/DKS/20261130/DKSDEV_USR1.zip", "DKS")]
+    [InlineData("/UCDtoFJN/KII/20261210/024_喜一工具様WMS導入.xlsx", "KII")]
+    [InlineData("\\UCDtoFJN\\KII\\file.txt", "KII")]
+    [InlineData("/FJNtoUCD/file_at_level1.zip", "")]
+    [InlineData("/root.zip", "")]
+    [InlineData("", "")]
+    [InlineData(null, "")]
+    public void ExtractProjectName_ReturnsSecondFolderOrEmpty(string? remotePath, string expectedProjectName)
+    {
+        string actual = EmailNotificationService.ExtractProjectName(remotePath);
+        Assert.Equal(expectedProjectName, actual);
+    }
+
+    [Fact]
+    public void BuildPreviewHtmlBody_IncludesProjectNameColumnAfterSiteProfile()
+    {
+        var service = new EmailNotificationService(new AppLogger());
+        var settings = new FtpSettings
+        {
+            SelectedProfileName = "SC"
+        };
+
+        var candidates = new List<FtpFileCandidate>
+        {
+            new()
+            {
+                ProfileName = "SC",
+                FullPath = "/FJNtoUCD/CUORE/20261130_CUORE.zip",
+                FileName = "20261130_CUORE.zip",
+                Size = 1024,
+                ModifiedDate = new DateTime(2026, 11, 30, 8, 0, 0),
+                IsSelected = true
+            },
+            new()
+            {
+                ProfileName = "OTHER",
+                FullPath = "/FJNtoUCD/DKS/20261130/DKSDEV_USR1.zip",
+                FileName = "DKSDEV_USR1.zip",
+                Size = 2048,
+                ModifiedDate = new DateTime(2026, 11, 30, 9, 0, 0),
+                IsSelected = true
+            },
+            new()
+            {
+                ProfileName = "SC",
+                FullPath = "/UCDtoFJN/KII/20261210/KII20261210_RMT.zip",
+                FileName = "KII20261210_RMT.zip",
+                Size = 4096,
+                ModifiedDate = new DateTime(2026, 12, 10, 10, 0, 0),
+                IsSelected = true
+            }
+        };
+
+        string html = service.BuildPreviewHtmlBody(settings, candidates, new DateTime(2026, 12, 15, 11, 0, 0));
+
+        int siteProfileIdx = html.IndexOf("Site Profile</th>", StringComparison.Ordinal);
+        int projectNameIdx = html.IndexOf("Tên dự án</th>", StringComparison.Ordinal);
+        int remotePathIdx = html.IndexOf("Đường dẫn FTP (Remote Path)</th>", StringComparison.Ordinal);
+
+        Assert.True(siteProfileIdx > 0);
+        Assert.True(projectNameIdx > siteProfileIdx);
+        Assert.True(remotePathIdx > projectNameIdx);
+
+        Assert.Contains(">CUORE<", html);
+        Assert.Contains(">DKS<", html);
+        Assert.Contains(">KII<", html);
+    }
+
+    [Fact]
+    public void PrepareEditablePreviewHtml_And_SanitizeEditedHtml_RoundTripCleanly()
+    {
+        const string originalHtml = "<!DOCTYPE html><html><head><meta charset='utf-8'/></head><body><p>Nội dung gốc</p></body></html>";
+
+        string editable = EmailNotificationService.PrepareEditablePreviewHtml(originalHtml);
+        Assert.Contains("contenteditable=\"true\"", editable);
+        Assert.Contains("__wmGetCleanHtml", editable);
+
+        string edited = editable.Replace("Nội dung gốc", "Nội dung đã chỉnh sửa");
+        string sanitized = EmailNotificationService.SanitizeEditedHtml(edited);
+
+        Assert.Contains("Nội dung đã chỉnh sửa", sanitized);
+        Assert.DoesNotContain("contenteditable", sanitized, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("__wm_preview_script", sanitized, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("X-UA-Compatible", sanitized, StringComparison.OrdinalIgnoreCase);
+    }
 }
