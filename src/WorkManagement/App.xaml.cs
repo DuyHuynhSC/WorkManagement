@@ -10,9 +10,29 @@ namespace WorkManagement;
 
 public partial class App : Application
 {
+    private SingleInstanceGuard? _singleInstanceGuard;
+
     protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+
+        var cliOptions = CliOptions.Parse(e.Args);
+        if (!cliOptions.IsConsoleMode)
+        {
+            _singleInstanceGuard = new SingleInstanceGuard();
+            if (!_singleInstanceGuard.TryAcquire())
+            {
+                if (!cliOptions.StartMinimizedToTray)
+                {
+                    _singleInstanceGuard.SignalPrimaryInstance();
+                }
+
+                _singleInstanceGuard.Dispose();
+                _singleInstanceGuard = null;
+                Shutdown(0);
+                return;
+            }
+        }
 
         var configService = new ConfigService();
         var logger = new AppLogger();
@@ -26,7 +46,6 @@ public partial class App : Application
 
         var ftpService = new FtpCleanupService(logger);
         var emailService = new EmailNotificationService(logger);
-        var cliOptions = CliOptions.Parse(e.Args);
 
         if (cliOptions.IsConsoleMode)
         {
@@ -145,9 +164,17 @@ public partial class App : Application
         var mainWindow = new MainWindow(configService, logger, ftpService, emailService);
         MainWindow = mainWindow;
         mainWindow.InitializeSystemTray(startMinimized: cliOptions.StartMinimizedToTray);
+        _singleInstanceGuard?.StartListeningForActivation(() => Dispatcher.BeginInvoke(() => mainWindow.RestoreFromTray()));
         if (!cliOptions.StartMinimizedToTray)
         {
             mainWindow.Show();
         }
+    }
+
+    protected override void OnExit(ExitEventArgs e)
+    {
+        _singleInstanceGuard?.Dispose();
+        _singleInstanceGuard = null;
+        base.OnExit(e);
     }
 }
