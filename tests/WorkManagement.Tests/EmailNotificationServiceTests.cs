@@ -246,4 +246,37 @@ public class EmailNotificationServiceTests
         Assert.DoesNotContain("__wm_preview_script", sanitized, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("X-UA-Compatible", sanitized, StringComparison.OrdinalIgnoreCase);
     }
+
+    [Fact]
+    public void BuildPreviewHtmlBody_SingleProfile_AlwaysShowsSiteProfileColumnBeforeProjectName()
+    {
+        var service = new EmailNotificationService(new AppLogger());
+        var settings = new FtpSettings
+        {
+            SelectedProfileName = "SC"
+        };
+
+        var candidates = new List<FtpFileCandidate>
+        {
+            new()
+            {
+                ProfileName = "SC",
+                FullPath = "/FJNtoUCD/V10CORE/20261201_release.zip",
+                FileName = "20261201_release.zip",
+                Size = 1024,
+                ModifiedDate = new DateTime(2026, 12, 1, 7, 44, 42),
+                IsSelected = true
+            }
+        };
+
+        string html = service.BuildPreviewHtmlBody(settings, candidates, new DateTime(2026, 12, 16, 10, 40, 0));
+
+        int siteProfileIdx = html.IndexOf("Site Profile</th>", StringComparison.Ordinal);
+        int projectNameIdx = html.IndexOf("Tên dự án</th>", StringComparison.Ordinal);
+
+        Assert.True(siteProfileIdx > 0);
+        Assert.True(projectNameIdx > siteProfileIdx);
+        Assert.Contains(">SC<", html);
+        Assert.Contains(">V10CORE<", html);
+    }
 }

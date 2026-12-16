@@ -177,10 +177,7 @@ public class EmailNotificationService
             sb.AppendLine("<thead>");
             sb.AppendLine("<tr style='background-color: #1E293B; color: #FFFFFF; text-align: left;'>");
             sb.AppendLine("<th style='padding: 8px 10px; border: 1px solid #334155; width: 45px; text-align: center;'>STT</th>");
-            if (isMultiProfile)
-            {
-                sb.AppendLine("<th style='padding: 8px 10px; border: 1px solid #334155; width: 120px;'>Site Profile</th>");
-            }
+            sb.AppendLine("<th style='padding: 8px 10px; border: 1px solid #334155; width: 120px;'>Site Profile</th>");
             sb.AppendLine("<th style='padding: 8px 10px; border: 1px solid #334155; width: 130px;'>Tên dự án</th>");
             sb.AppendLine("<th style='padding: 8px 10px; border: 1px solid #334155;'>Đường dẫn FTP (Remote Path)</th>");
             sb.AppendLine("<th style='padding: 8px 10px; border: 1px solid #334155; width: 150px;'>Ngày Upload</th>");
@@ -196,11 +193,8 @@ public class EmailNotificationService
                 string rowBg = i % 2 == 0 ? "#FFFFFF" : "#F8FAFC";
                 sb.AppendLine($"<tr style='background-color: {rowBg};'>");
                 sb.AppendLine($"<td style='padding: 6px 10px; border: 1px solid #E2E8F0; text-align: center;'>{i + 1}</td>");
-                if (isMultiProfile)
-                {
-                    string pName = string.IsNullOrWhiteSpace(item.ProfileName) ? settings.SelectedProfileName : item.ProfileName;
-                    sb.AppendLine($"<td style='padding: 6px 10px; border: 1px solid #E2E8F0; font-weight: 600;'>{WebUtility.HtmlEncode(pName)}</td>");
-                }
+                string pName = string.IsNullOrWhiteSpace(item.ProfileName) ? settings.SelectedProfileName : item.ProfileName;
+                sb.AppendLine($"<td style='padding: 6px 10px; border: 1px solid #E2E8F0; font-weight: 600;'>{WebUtility.HtmlEncode(pName)}</td>");
                 string projectName = ExtractProjectName(item.FullPath);
                 sb.AppendLine($"<td style='padding: 6px 10px; border: 1px solid #E2E8F0; font-weight: 600;'>{WebUtility.HtmlEncode(projectName)}</td>");
                 sb.AppendLine($"<td style='padding: 6px 10px; border: 1px solid #E2E8F0; font-family: Consolas, monospace;'>{WebUtility.HtmlEncode(item.FullPath)}</td>");
